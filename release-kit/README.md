@@ -74,7 +74,7 @@ A TV a PC híddal a **8787**-es porton beszél. A privát NAS útvonalak a híd 
 
 ### Standalone Windows executable
 
-`windows-bridge\LeIeL-NAS-Bridge.exe` is a Node.js Single Executable Application built with `node --experimental-sea-config` and postject. Node.js does not need to be installed. Double-click `windows-bridge\start-nas-bridge.bat`, then open `http://localhost:8787/`. The dashboard shows the LAN URL to type on the TV.
+`windows-bridge\LeIeL-NAS-Bridge.exe` is a Node.js Single Executable Application built with `node --experimental-sea-config` and postject. Node.js does not need to be installed. Double-click the `.exe` itself: it starts on port 8787 and opens `http://localhost:8787/`. If the bridge is already running, a second double-click opens the same dashboard. Use `--no-browser` or `--service` to skip the browser. Unexpected errors stay on screen until a key is pressed.
 
 The unsigned Windows binary may trigger a SmartScreen prompt. Choose **More info → Run anyway** if you trust this build.
 

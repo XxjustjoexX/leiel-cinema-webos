@@ -43,6 +43,81 @@ const TWONKY = String(config.twonky || "").replace(/\/$/, "");
 const registry = createSourceRegistry(config);
 registerDriveSources(registry, listWindowsDrives());
 const discoveredDlna = new Map();
+const CLI_ARGS = new Set(process.argv.slice(2));
+
+function dashboardUrl() {
+  return `http://localhost:${PORT}/`;
+}
+
+function isServiceMode() {
+  return CLI_ARGS.has("--service") || process.env.LEIEL_NAS_BRIDGE_SERVICE === "1";
+}
+
+function shouldOpenBrowser() {
+  return !CLI_ARGS.has("--no-browser") && !isServiceMode();
+}
+
+function isInteractiveConsole() {
+  return !isServiceMode() && Boolean(process.stdin.isTTY && process.stdout.isTTY);
+}
+
+function openDashboard() {
+  if (!shouldOpenBrowser()) return;
+  const url = dashboardUrl();
+  try {
+    if (process.platform === "win32") {
+      spawn("cmd.exe", ["/c", "start", "", url], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+    } else if (process.platform === "darwin") {
+      spawn("open", [url], { detached: true, stdio: "ignore" }).unref();
+    } else {
+      spawn("xdg-open", [url], { detached: true, stdio: "ignore" }).unref();
+    }
+  } catch (err) {
+    console.error(`A böngésző megnyitása nem sikerült: ${err.message || err}`);
+    console.error(`Nyisd meg kézzel: ${url}`);
+  }
+}
+
+async function pauseIfInteractive(message = "Nyomj meg egy billentyűt a bezáráshoz...") {
+  if (!isInteractiveConsole()) return;
+  console.log(message);
+  await new Promise((resolve) => {
+    const finish = () => {
+      try { if (process.stdin.isTTY) process.stdin.setRawMode(false); } catch {}
+      resolve();
+    };
+    try { process.stdin.setRawMode(true); } catch {}
+    process.stdin.resume();
+    process.stdin.once("data", finish);
+  });
+}
+
+async function failAndWait(err) {
+  const detail = err && (err.stack || err.message) ? (err.stack || err.message) : String(err);
+  console.error("");
+  console.error("A LeIeL NAS Bridge nem tudott elindulni.");
+  console.error(detail);
+  await pauseIfInteractive();
+  process.exit(1);
+}
+
+async function probeExistingBridge() {
+  try {
+    const res = await fetch(`http://127.0.0.1:${PORT}/api/health`);
+    if (!res.ok) return false;
+    const data = await res.json();
+    return Boolean(data && data.ok && String(data.name || "").includes("LeIeL"));
+  } catch {
+    return false;
+  }
+}
+
+process.on("uncaughtException", (err) => {
+  failAndWait(err);
+});
+process.on("unhandledRejection", (err) => {
+  failAndWait(err);
+});
 
 const VIDEO_EXT = new Set([".mp4", ".mkv", ".avi", ".mov", ".ts", ".m2ts", ".webm", ".wmv", ".flv", ".m4v"]);
 const SUB_EXT = new Set([".srt", ".vtt"]);
@@ -73,7 +148,11 @@ function which(cmd) {
 const FFMPEG = which("ffmpeg");
 const FFPROBE = which("ffprobe");
 const CACHE_DIR = path.join(__dirname, ".cache");
-await fsp.mkdir(CACHE_DIR, { recursive: true });
+try {
+  await fsp.mkdir(CACHE_DIR, { recursive: true });
+} catch (err) {
+  await failAndWait(err);
+}
 const REQUEST_LOG = path.join(CACHE_DIR, "bridge-requests.log");
 
 function logRequest(line) {
@@ -1155,9 +1234,28 @@ server.on("connection", (socket) => {
   try { socket.setNoDelay(true); } catch {}
 });
 
+server.on("error", async (err) => {
+  if (err && err.code === "EADDRINUSE") {
+    const ours = await probeExistingBridge();
+    if (ours) {
+      console.log(`A LeIeL NAS Bridge már fut a ${PORT}-es porton.`);
+      console.log(`Vezérlőpult: ${dashboardUrl()}`);
+      openDashboard();
+      process.exit(0);
+    }
+    console.error(`A ${PORT}-es port foglalt, és nem a LeIeL NAS Bridge figyel rajta.`);
+    console.error("Zárd be a másik programot, vagy állíts másik portot a config.json fájlban.");
+    await pauseIfInteractive();
+    process.exit(1);
+  }
+  await failAndWait(err);
+});
+
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`LeIeL Cinema NAS Bridge listening on http://0.0.0.0:${PORT}`);
+  console.log(`Vezérlőpult: ${dashboardUrl()}`);
   console.log(`SMB root: ${ROOT || "(nincs helyi root, /api/drives)"}`);
   console.log(`Twonky: ${TWONKY || "(felderítés /api/discover)"}`);
   console.log(`ffmpeg: ${FFMPEG || "not found"}`);
+  openDashboard();
 });
