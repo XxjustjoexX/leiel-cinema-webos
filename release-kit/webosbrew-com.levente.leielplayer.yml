@@ -30,8 +30,9 @@ description: |
 
   ## Demo
 
-  Open **Sources** and choose **Public demo video**. The stream is the
-  rights-clean Blender Foundation film Big Buck Bunny.
+  Open **Sources** and choose **Public demo video**. The player uses
+  rights-clean Big Buck Bunny MP4 mirrors and falls back automatically if
+  the first public URL fails.
 
   ## Optional NAS Bridge
 
