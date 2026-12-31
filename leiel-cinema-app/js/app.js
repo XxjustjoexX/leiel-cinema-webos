@@ -1209,7 +1209,8 @@
     if ($("btnTwonkyFallback")) $("btnTwonkyFallback").textContent = t("twonkyFallback");
     Array.prototype.forEach.call(document.querySelectorAll("[data-player='closeError']"), function (el) { el.textContent = t("backList"); });
     $("aboutModal").querySelector("h2").textContent = t("aboutTitle");
-    $("aboutModal").querySelectorAll("p")[1].textContent = t("aboutQr");
+    $("aboutQrText").textContent = t("aboutQr");
+    $("aboutPrivacy").textContent = t("aboutPrivacy");
     $("aboutModal").querySelector("img").alt = t("aboutQrAlt");
     $("exitModal").querySelector("h2").textContent = t("exitTitle");
     $("exitModal").querySelector("p").textContent = t("exitBody");

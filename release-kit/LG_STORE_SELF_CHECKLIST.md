@@ -18,7 +18,7 @@
 | HU/EN language switch | Pass | **Nyelv** button |
 | Network use explained | Pass | Optional LAN bridge on port 8787; demo uses public HTTPS MP4 |
 | App does not delete other apps | Pass | Installer and app leave Kodi and other titles untouched |
-| Privacy | Pass | No analytics SDK; settings stay in TV localStorage |
+| Privacy | Pass | No analytics SDK; settings stay in TV localStorage. Policy: [PRIVACY.md](../PRIVACY.md) · https://github.com/XxjustjoexX/leiel-cinema-webos/blob/main/PRIVACY.md |
 | About / vendor | Pass | LeIeL Studio, © 2026 |
 | Crash on missing NAS | Pass | First-run guide and demo remain available if the bridge is offline |
 
@@ -28,3 +28,4 @@
 - A NAS is optional.
 - If Windows SmartScreen warns about the unsigned NAS Bridge `.exe`, that helper is a PC tool, not part of the TV IPK.
 - Screenshots show the public UI only: first-run/library, Sources with the demo card, and About.
+- Privacy policy: https://github.com/XxjustjoexX/leiel-cinema-webos/blob/main/PRIVACY.md

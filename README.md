@@ -108,6 +108,9 @@ Standalone Windows builds are on the GitHub Release. The unsigned `.exe` may tri
 
 Releasable source files do not contain a private home IP, SSH key, or personal movie filename. Configure the NAS only in `bridge.local.json` and on the TV.
 
+Full bilingual policy: [PRIVACY.md](PRIVACY.md)  
+LG Content Store / GitHub: https://github.com/XxjustjoexX/leiel-cinema-webos/blob/main/PRIVACY.md
+
 ## License
 
 MIT. See [LICENSE](LICENSE). Store and QA notes live in [`release-kit/`](release-kit/).

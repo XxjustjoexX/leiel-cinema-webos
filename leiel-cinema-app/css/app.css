@@ -327,6 +327,7 @@ video::cue {
 .track-card { width: 980px; max-height: 860px; }
 .modal-card h2 { font-size: 34px; color: #f0d48a; margin-bottom: 12px; }
 .modal-card p { font-size: 22px; color: #c5d0cb; margin-bottom: 18px; }
+#aboutPrivacy { font-size: 18px; word-break: break-all; color: #f0d48a; }
 .modal-card input {
   width: 100%;
   background: #0f1216;
