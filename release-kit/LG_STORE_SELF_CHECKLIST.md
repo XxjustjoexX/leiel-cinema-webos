@@ -1,9 +1,9 @@
-# LG Store Self Checklist — LeIeL Cinema 1.5.0
+# LG Store Self Checklist — LeIeL Cinema 1.5.1
 
 | Check | Result | Notes |
 | --- | --- | --- |
 | App ID is unique | Pass | `com.levente.leielplayer` |
-| Version matches IPK | Pass | `1.5.0` |
+| Version matches IPK | Pass | `1.5.1` |
 | 400×400 store icon included | Pass | `LeIeL_Cinema_Icon_400x400.png` |
 | 1920×1080 screenshots included | Pass | library, sources, about |
 | Remote-only navigation | Pass | Arrows, OK, Back; no mouse required |

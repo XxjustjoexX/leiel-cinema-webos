@@ -1,8 +1,8 @@
-# LG Store UX Scenario — LeIeL Cinema 1.5.0
+# LG Store UX Scenario — LeIeL Cinema 1.5.1
 
 App ID: `com.levente.leielplayer`  
 Title: LeIeL Cinema  
-Version: 1.5.0  
+Version: 1.5.1  
 Vendor: LeIeL Studio  
 Resolution: 1920×1080
 
@@ -18,7 +18,7 @@ LeIeL Cinema is a remote-controlled media player for personal video libraries on
    - enter a PC NAS Bridge IP, or
    - press **Nyilvános Demo videó (4K/HD teszt)**.
 4. The demo stream is the rights-clean Blender film Big Buck Bunny:
-   `https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4`
+   `https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_5MB.mp4`
 
 ## Remote control map
 

@@ -1,15 +1,15 @@
 {
   "id": "com.levente.leielplayer",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "type": "web",
   "title": "LeIeL Cinema",
   "appDescription": "4K media player for home NAS, DLNA and a public demo video",
   "iconUri": "https://raw.githubusercontent.com/XxjustjoexX/leiel-cinema-webos/main/release-kit/LeIeL_Cinema_Icon_400x400.png",
   "sourceUrl": "https://github.com/XxjustjoexX/leiel-cinema-webos",
   "rootRequired": false,
-  "ipkUrl": "https://github.com/XxjustjoexX/leiel-cinema-webos/releases/download/v1.5.0/com.levente.leielplayer_1.5.0_all.ipk",
+  "ipkUrl": "https://github.com/XxjustjoexX/leiel-cinema-webos/releases/download/v1.5.1/com.levente.leielplayer_1.5.1_all.ipk",
   "ipkHash": {
-    "sha256": "5aac4ef2d8dc29f0287c5fe6adf966b65350cc624e48ab254721f5583f82c5f6"
+    "sha256": "0f649ff91f14172ef7db05c866da6a517893066cc7fa5df7e3f8af3c85f42026"
   },
-  "ipkSize": 1776090
+  "ipkSize": 1773076
 }

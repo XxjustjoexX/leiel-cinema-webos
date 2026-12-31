@@ -2,7 +2,12 @@
   "use strict";
 
   var DEFAULT_PC_IP = "";
-  var DEMO_VIDEO_URL = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+  var DEMO_VIDEO_URLS = [
+    "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_5MB.mp4",
+    "https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4",
+    "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_1MB.mp4"
+  ];
+  var DEMO_VIDEO_URL = DEMO_VIDEO_URLS[0];
   var VIDEO = document.getElementById("video");
   var I18N = window.LeielI18n;
   function t(key, vars) { return I18N.t(key, vars); }
@@ -655,7 +660,10 @@
     VIDEO.load();
     var playPromise = VIDEO.play();
     if (playPromise && playPromise.catch) {
-      playPromise.catch(function () { reportPlaybackError(t("playFail")); });
+      playPromise.catch(function () {
+      if (tryNextDemoUrl()) return;
+      reportPlaybackError(t("playFail"));
+    });
     }
     if (!state.remuxMode && startAt > 20) {
       state.pendingSeek = startAt;
@@ -986,6 +994,7 @@
     collectFocus("player");
   }
   function reportPlaybackError(prefix) {
+    if (tryNextDemoUrl()) return;
     var err = VIDEO.error;
     var code = mediaErrorName(err && err.code);
     var src = VIDEO.currentSrc || VIDEO.src || "";
@@ -996,6 +1005,49 @@
         url: src
       }));
     });
+  }
+  function clearDemoWatch() {
+    if (state.demoTimer) {
+      clearTimeout(state.demoTimer);
+      state.demoTimer = null;
+    }
+  }
+  function demoPlaybackReady() {
+    return VIDEO.readyState >= 2 && VIDEO.videoWidth > 0;
+  }
+  function armDemoWatch() {
+    clearDemoWatch();
+    if (state.source !== "demo") return;
+    state.demoTimer = setTimeout(function () {
+      state.demoTimer = null;
+      if (state.source !== "demo") return;
+      if (demoPlaybackReady()) return;
+      if (!tryNextDemoUrl()) reportPlaybackError(t("playUnsupported"));
+    }, 8000);
+  }
+  function tryNextDemoUrl() {
+    if (state.source !== "demo") return false;
+    if (state.demoAdvancing) return true;
+    var next = Number(state.demoIndex || 0) + 1;
+    if (next >= DEMO_VIDEO_URLS.length) return false;
+    state.demoAdvancing = true;
+    playDemoAt(next);
+    setTimeout(function () { state.demoAdvancing = false; }, 250);
+    return true;
+  }
+  function playDemoAt(index) {
+    state.source = "demo";
+    state.sourceId = "";
+    state.demoIndex = index;
+    setSourceBadge();
+    playItem({
+      type: "video",
+      title: "Big Buck Bunny",
+      name: "BigBuckBunny.mp4",
+      path: "",
+      url: DEMO_VIDEO_URLS[index]
+    }, false, 0);
+    armDemoWatch();
   }
   function titleKey(value) {
     return prettyTitle(value || "").toLowerCase().replace(/[^a-z0-9áéíóöőúüű]+/gi, "");
@@ -1082,6 +1134,7 @@
   }
 
   function closePlayer() {
+    clearDemoWatch();
     saveProgress();
     VIDEO.pause();
     VIDEO.removeAttribute("src");
@@ -1245,16 +1298,7 @@
   function playDemo() {
     $("sourcesModal").classList.add("hidden");
     $("setupModal").classList.add("hidden");
-    state.source = "demo";
-    state.sourceId = "";
-    setSourceBadge();
-    playItem({
-      type: "video",
-      title: "Big Buck Bunny",
-      name: "BigBuckBunny.mp4",
-      path: "",
-      url: DEMO_VIDEO_URL
-    }, false, 0);
+    playDemoAt(0);
   }
 
   function openSetup() {
@@ -1504,6 +1548,12 @@
     if (Math.floor(now) % 5 === 0) saveProgress();
   });
   VIDEO.addEventListener("progress", paintBufferBar);
+  VIDEO.addEventListener("loadeddata", function () {
+    if (state.source === "demo" && demoPlaybackReady()) clearDemoWatch();
+  });
+  VIDEO.addEventListener("playing", function () {
+    if (state.source === "demo" && demoPlaybackReady()) clearDemoWatch();
+  });
   VIDEO.addEventListener("loadedmetadata", function () {
     maybeResume();
     paintVideoResolution();
