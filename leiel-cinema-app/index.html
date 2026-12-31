@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1">
+  <title>LeIeL Cinema</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="tvFrame" class="tv-frame"></div>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <div>
+          <div class="brand-title">LeIeL Cinema</div>
+          <div class="brand-sub" data-i18n="brandSub">4K NAS Mozi · LeIeL Studio</div>
+        </div>
+      </div>
+      <div class="top-meta">
+        <button id="btnLang" class="badge focusable" data-action="toggle-lang">Nyelv: HU</button>
+        <button id="btnFrame" class="badge focusable" data-action="cycle-frame">Retró keret: Menüben</button>
+        <div id="sourceBadge" class="badge">Forrás: —</div>
+        <div id="clock" class="clock">00:00</div>
+      </div>
+    </header>
+
+    <aside class="sidebar">
+      <button class="nav-btn focusable" data-action="sources" id="btnSources">Források<br><span>Auto-Scan</span></button>
+      <button class="nav-btn focusable" data-action="source-dlna" id="btnDlna">DLNA<br><span>Hálózati médiaszerver</span></button>
+      <button class="nav-btn focusable" data-action="source-bridge" id="btnBridge">PC NAS-Híd<br><span>Meghajtók és SMB</span></button>
+      <button class="nav-btn focusable" data-action="settings" id="btnSettings">Beállítások<br><span>Nyelv, híd IP, keret</span></button>
+      <button class="nav-btn focusable" data-action="about" id="btnAbout">Névjegy<br><span>LeIeL Studio</span></button>
+    </aside>
+
+    <main class="stage">
+      <div class="stage-head">
+        <div>
+          <div id="crumb" class="crumb">Válassz forrást</div>
+          <div id="statusLine" class="status-line">A nyilakkal és az OK gombbal navigálhatsz.</div>
+        </div>
+        <input id="searchInput" class="search-input focusable" type="text" maxlength="80" placeholder="Keresés a listában">
+        <div id="itemCount" class="item-count"></div>
+      </div>
+      <div id="grid" class="grid"></div>
+    </main>
+
+    <footer class="footer">
+      <span>© 2026 LeIeL Studio · https://leielpalm.wixsite.com/leielcare</span>
+    </footer>
+
+    <div id="settingsModal" class="modal hidden">
+      <div class="modal-card">
+        <h2 id="settingsTitle">Beállítások</h2>
+        <p id="settingsDisplay" class="settings-display">Kijelző: …</p>
+        <p id="settingsIpHelp">Add meg a számítógép helyi IP-címét. A híd a 8787-es porton fut. Ha másik gépről indítod a hidat, ide írd az új címet.</p>
+        <input id="bridgeIpInput" class="focusable" type="text" maxlength="64">
+        <p class="settings-label" id="settingsLangLabel">Nyelv</p>
+        <div class="frame-choices">
+          <button class="osd-btn focusable" data-action="lang-hu" id="btnLangHu">Magyar</button>
+          <button class="osd-btn focusable" data-action="lang-en" id="btnLangEn">English</button>
+        </div>
+        <p class="settings-label" id="settingsFrameLabel">Retró keret</p>
+        <div class="frame-choices">
+          <button class="osd-btn focusable" data-action="frame-menu" id="btnFrameMenu">Menüben</button>
+          <button class="osd-btn focusable" data-action="frame-always" id="btnFrameAlways">Mindig</button>
+          <button class="osd-btn focusable" data-action="frame-off" id="btnFrameOff">Ki</button>
+        </div>
+        <div class="modal-actions">
+          <button class="osd-btn focusable" data-action="sources" id="btnScanSettings">Otthoni hálózat keresése (Auto-Scan)</button>
+        </div>
+        <div class="modal-actions">
+          <button class="osd-btn focusable" data-action="save-settings">Mentés</button>
+          <button class="osd-btn focusable" data-action="close-settings">Mégse</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sourcesModal" class="modal hidden">
+      <div class="modal-card track-card">
+        <h2 id="scanTitle">Otthoni hálózat keresése</h2>
+        <p id="scanStatus">Keresés folyamatban…</p>
+        <button class="osd-btn focusable" data-action="sources" id="btnScanNow">Otthoni hálózat keresése (Auto-Scan)</button>
+        <button class="osd-btn focusable demo-btn" data-action="demo" id="btnDemoVideo">Nyilvános Demo videó (4K/HD teszt)</button>
+        <div id="sourceList" class="track-list"></div>
+        <div class="modal-actions">
+          <button class="osd-btn focusable" data-action="close-sources">Bezárás</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="aboutModal" class="modal hidden">
+      <div class="modal-card about-card">
+        <h2>Névjegy</h2>
+        <p>© 2026 LeIeL Studio · https://leielpalm.wixsite.com/leielcare</p>
+        <img class="qr" src="qr-leielcare.png" alt="QR-kód a LeIeL Care oldalhoz" width="240" height="240">
+        <p>Olvasd be a QR-kódot a telefonoddal a weboldal megnyitásához.</p>
+        <div class="modal-actions">
+          <button class="osd-btn focusable" data-action="close-about">Bezárás</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="setupModal" class="modal hidden">
+      <div class="modal-card">
+        <h2 id="setupTitle">Első beállítás / Demo lejátszás</h2>
+        <p id="setupBody">Add meg a PC NAS-Híd IP-címét, vagy indítsd el a nyilvános demo videót NAS nélkül. A híd a 8787-es porton fut.</p>
+        <p id="setupStatus" class="settings-display">A híd keresése az alhálózaton…</p>
+        <input id="setupIpInput" class="focusable" type="text" maxlength="64" placeholder="192.168.x.x">
+        <div class="modal-actions">
+          <button class="osd-btn focusable" data-action="setup-scan" id="btnSetupScan">Híd keresése</button>
+          <button class="osd-btn focusable" data-action="setup-save" id="btnSetupSave">Mentés</button>
+          <button class="osd-btn focusable demo-btn" data-action="demo" id="btnSetupDemo">Nyilvános Demo videó (4K/HD teszt)</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="exitModal" class="modal hidden">
+      <div class="modal-card">
+        <h2>Kilépsz a LeIeL Cinema-ból?</h2>
+        <p>A Kodi megmarad a TV-n. A Back gomb a főképernyőn ezt a kérdést nyitja meg.</p>
+        <div class="modal-actions">
+          <button class="osd-btn focusable" data-action="confirm-exit">Kilépés</button>
+          <button class="osd-btn focusable" data-action="cancel-exit">Maradok</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="playerScreen" class="player hidden">
+    <video id="video" playsinline preload="auto"></video>
+    <div id="subPrep" class="sub-prep hidden">Felirat előkészítése…</div>
+    <div id="videoResBadge" class="res-badge hidden"></div>
+    <div id="osd" class="osd">
+      <div class="osd-head">
+        <div class="osd-title" id="nowPlaying"> </div>
+        <div id="osdResBadge" class="res-badge hidden"></div>
+      </div>
+      <div class="osd-times">
+        <span id="timeNow">00:00:00</span>
+        <div class="bar"><div id="barBuf" class="bar-buf"></div><div id="barFill" class="bar-fill"></div></div>
+        <span id="timeDur">00:00:00</span>
+      </div>
+      <div class="osd-actions">
+        <button class="osd-btn focusable" data-player="rew">-15 mp</button>
+        <button class="osd-btn focusable" data-player="play" id="btnPlay">Lejátszás</button>
+        <button class="osd-btn focusable" data-player="ff">+15 mp</button>
+        <button class="osd-btn focusable" data-player="audio" id="btnAudio">Hangsáv (Audio)</button>
+        <button class="osd-btn focusable" data-player="subs" id="btnSubs">Felirat</button>
+        <button class="osd-btn focusable" data-player="aspect" id="btnAspect">Képarány: Contain</button>
+        <button class="osd-btn focusable" data-player="compat" id="btnCompat">Kompatibilis lejátszás</button>
+      </div>
+      <div id="playerHint" class="player-hint">OK: OSD · Back: vissza · Hangsáv / Felirat: választópanel</div>
+    </div>
+    <div id="resumeToast" class="toast hidden"></div>
+    <div id="errorBox" class="error-box hidden">
+      <div id="errorText"></div>
+      <button class="osd-btn focusable" data-player="compat">Kompatibilis lejátszás (Bridge transzkód)</button>
+      <button class="osd-btn focusable" data-player="twonky" id="btnTwonkyFallback">Próbálás közvetlen Twonky DLNA-ról</button>
+      <button class="osd-btn focusable" data-player="closeError">Vissza a listához</button>
+    </div>
+    <div id="trackModal" class="modal hidden">
+      <div class="modal-card track-card">
+        <h2 id="trackTitle">Hangsáv</h2>
+        <p id="trackHint">Válassz hangsávot a távirányítóval.</p>
+        <div id="trackList" class="track-list"></div>
+      </div>
+    </div>
+  </section>
+  <script src="webOSTVjs-1.2.13/webOSTV.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

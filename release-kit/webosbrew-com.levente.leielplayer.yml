@@ -1,0 +1,24 @@
+# Template for a pull request to https://github.com/webosbrew/apps-repo
+# Place this file at packages/com.levente.leielplayer.yml
+title: LeIeL Cinema
+iconUri: https://raw.githubusercontent.com/XxjustjoexX/leiel-cinema-webos/main/release-kit/LeIeL_Cinema_Icon_400x400.png
+manifestUrl: https://github.com/XxjustjoexX/leiel-cinema-webos/releases/latest/download/com.levente.leielplayer.manifest.json
+category: multimedia
+pool: main
+description: |
+  LeIeL Cinema is a remote-controlled media player for LG webOS TVs.
+
+  Features
+  --------
+  * Play personal videos from a home NAS, DLNA/UPnP server or Windows PC bridge
+  * Hungarian and English UI, retro cinema frame, contain/cover aspect
+  * Audio track and subtitle selector
+  * First-run setup with LAN bridge discovery
+  * Public demo video (Big Buck Bunny) for playback without a NAS
+screenshots:
+  - url: https://raw.githubusercontent.com/XxjustjoexX/leiel-cinema-webos/main/release-kit/screenshot-1-library.png
+    caption: Library
+  - url: https://raw.githubusercontent.com/XxjustjoexX/leiel-cinema-webos/main/release-kit/screenshot-2-sources.png
+    caption: Sources and public demo video
+  - url: https://raw.githubusercontent.com/XxjustjoexX/leiel-cinema-webos/main/release-kit/screenshot-3-about.png
+    caption: About LeIeL Studio

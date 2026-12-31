@@ -1,0 +1,29 @@
+# Private local config and keys — never commit
+bridge.local.json
+**/bridge.local.json
+webos_rsa*
+*.key
+*.pem
+lgtv_webos
+known_hosts
+.ares/
+
+# Tooling and caches
+webos-tv-cli/
+node_modules/
+cache/
+**/cache/
+.npm-cache/
+dist/
+nas-bridge/.cache/
+nas-bridge/sea-main.mjs
+nas-bridge/sea-prep.blob
+
+# Large binaries belong on GitHub Releases, not in git history
+*.exe
+*.ipk
+
+# Temporary local test scripts
+tmp*
+debug*
+*inspect*.mjs

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LeIeL NAS Bridge</title>
+  <style>
+    :root {
+      --bg: #14110f;
+      --card: #1d1914;
+      --gold: #d4a84a;
+      --gold-soft: #f0d48a;
+      --text: #f4efe4;
+      --muted: #cbbfa8;
+      --line: rgba(212, 168, 74, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #2a2418 0%, var(--bg) 48%);
+      color: var(--text);
+      font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+    }
+    main { max-width: 980px; margin: 0 auto; padding: 36px 22px 64px; }
+    h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: 0.04em; color: var(--gold-soft); }
+    .sub { color: var(--muted); margin-bottom: 28px; }
+    .hero, .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+    }
+    .label { color: var(--gold); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; }
+    .lan {
+      font-size: 34px;
+      font-weight: 700;
+      margin: 10px 0 6px;
+      word-break: break-all;
+      color: #fff6d8;
+    }
+    .hint { color: var(--muted); }
+    h2 { margin: 0 0 12px; font-size: 20px; color: var(--gold-soft); }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li {
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      color: var(--text);
+    }
+    li small { display: block; color: var(--muted); margin-top: 4px; }
+    form { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    input {
+      flex: 1 1 280px;
+      background: #100e0c;
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    button {
+      background: linear-gradient(180deg, #e0b85a, #b8882e);
+      color: #1a1408;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .status { min-height: 1.4em; color: var(--gold-soft); margin-top: 10px; }
+    .ok { color: #9ad48a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>LeIeL NAS Bridge</h1>
+    <p class="sub">PC vezérlőpult · LeIeL Studio · a TV-nek ugyanazon a Wi-Fi hálózaton kell lennie</p>
+
+    <section class="hero">
+      <div class="label">Ezt add meg a TV-n</div>
+      <div class="lan" id="lanUrl">http://…:8787</div>
+      <p class="hint" id="lanHint">A LeIeL Cinema Beállítások / Első beállítás mezőjébe a gép helyi IP-címe kell, port nélkül. A híd a 8787-es porton figyel.</p>
+    </section>
+
+    <section class="card">
+      <h2>Auto-Scan · DLNA szerverek</h2>
+      <ul id="dlnaList"><li>Keresés…</li></ul>
+    </section>
+
+    <section class="card">
+      <h2>Windows meghajtók</h2>
+      <ul id="driveList"><li>Betöltés…</li></ul>
+    </section>
+
+    <section class="card">
+      <h2>Mentett források</h2>
+      <ul id="sourceList"><li>Betöltés…</li></ul>
+      <h2 style="margin-top:22px">Saját mappa hozzáadása</h2>
+      <form id="addForm">
+        <input id="folderPath" name="path" placeholder="D:\Filmek vagy \\NAS\share" required>
+        <button type="submit">Hozzáadás</button>
+      </form>
+      <div class="status" id="formStatus"></div>
+    </section>
+  </main>
+  <script>
+    function el(id) { return document.getElementById(id); }
+    function fillList(id, rows, emptyText) {
+      var list = el(id);
+      list.innerHTML = "";
+      if (!rows.length) {
+        list.innerHTML = "<li>" + emptyText + "</li>";
+        return;
+      }
+      rows.forEach(function (row) {
+        var li = document.createElement("li");
+        li.innerHTML = row.title + (row.sub ? "<small>" + row.sub + "</small>" : "");
+        list.appendChild(li);
+      });
+    }
+    async function load() {
+      var health = await fetch("/api/health").then(function (r) { return r.json(); });
+      var urls = health.lanUrls || [];
+      el("lanUrl").textContent = urls[0] || ("http://127.0.0.1:" + health.port);
+      if (urls.length > 1) el("lanHint").textContent = "További címek: " + urls.slice(1).join(" · ") + " · A TV-n csak az IP-címet add meg.";
+      var drives = await fetch("/api/drives").then(function (r) { return r.json(); });
+      fillList("driveList", (drives.drives || []).map(function (d) {
+        return { title: (d.name || d.path || ""), sub: d.path || d.displayRoot || "" };
+      }), "Nincs meghajtó.");
+      var sources = await fetch("/api/sources").then(function (r) { return r.json(); });
+      fillList("sourceList", (sources.sources || []).map(function (s) {
+        return { title: s.name || s.id, sub: (s.path || s.url || s.type || "") };
+      }), "Még nincs mentett forrás.");
+      try {
+        var discover = await fetch("/api/discover").then(function (r) { return r.json(); });
+        fillList("dlnaList", (discover.servers || []).map(function (s) {
+          return { title: s.friendlyName || s.name || s.id, sub: s.location || s.controlUrl || "" };
+        }), "Nem található DLNA szerver.");
+      } catch (e) {
+        fillList("dlnaList", [], "A DLNA keresés nem sikerült.");
+      }
+    }
+    el("addForm").addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      el("formStatus").textContent = "Mentés…";
+      try {
+        var res = await fetch("/api/sources", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "local", path: el("folderPath").value.trim() })
+        });
+        var data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Hiba");
+        el("formStatus").textContent = "A mappa hozzáadva.";
+        el("formStatus").className = "status ok";
+        el("folderPath").value = "";
+        load();
+      } catch (err) {
+        el("formStatus").className = "status";
+        el("formStatus").textContent = err.message || "A mappa nem adható hozzá.";
+      }
+    });
+    load();
+  </script>
+</body>
+</html>

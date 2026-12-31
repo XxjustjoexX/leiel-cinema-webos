@@ -1,0 +1,11 @@
+{
+  "main": "sea-main.mjs",
+  "mainFormat": "module",
+  "output": "sea-prep.blob",
+  "disableExperimentalSEAWarning": true,
+  "useCodeCache": false,
+  "assets": {
+    "dashboard.html": "dashboard.html",
+    "config.json": "config.json"
+  }
+}
