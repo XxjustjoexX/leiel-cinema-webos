@@ -17,7 +17,7 @@ https://leielpalm.wixsite.com/leielcare
 - First-run setup: subnet search for the NAS Bridge, or demo playback
 - Public demo: Big Buck Bunny (Blender Foundation)  
   `https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4`
-- PC NAS Bridge dashboard at `http://localhost:8787/`
+- Windows desktop player at `http://localhost:8787/app` and NAS Bridge settings at `http://localhost:8787/dashboard`
 - No home IP address is hardcoded in the app; the bridge IP is stored on the TV
 
 - Távirányítós navigáció: nyilak, OK, Back, Play/Pause, ±15 mp
@@ -27,7 +27,7 @@ https://leielpalm.wixsite.com/leielcare
 - Auto-Scan: DLNA, Windows meghajtók, SMB és WebDAV
 - Első indítás: hídkeresés az alhálózaton, vagy demólejátszás
 - Nyilvános demó: Big Buck Bunny (Blender Foundation)
-- PC NAS Bridge vezérlőpult: `http://localhost:8787/`
+- Windows asztali lejátszó: `http://localhost:8787/app`, NAS Bridge beállítások: `http://localhost:8787/dashboard`
 - Az appban nincs beégetett otthoni IP; a híd címe a TV-n tárolódik
 
 ## Install / Telepítés
@@ -74,13 +74,13 @@ A TV a PC híddal a **8787**-es porton beszél. A privát NAS útvonalak a híd 
 
 ### Standalone Windows executable
 
-`windows-bridge\LeIeL-NAS-Bridge.exe` is a Node.js Single Executable Application built with `node --experimental-sea-config` and postject. Node.js does not need to be installed. Double-click the `.exe` itself: it starts on port 8787 and opens `http://localhost:8787/`. If the bridge is already running, a second double-click opens the same dashboard. Use `--no-browser` or `--service` to skip the browser. Unexpected errors stay on screen until a key is pressed.
+`windows-bridge\LeIeL-NAS-Bridge.exe` is a Node.js Single Executable Application built with `node --experimental-sea-config` and postject. Node.js does not need to be installed. Double-click the `.exe` itself: it starts on port 8787 and opens the LeIeL Cinema player at `http://localhost:8787/app` in an Edge or Chrome app window. The NAS Bridge settings stay at `http://localhost:8787/dashboard`. If the bridge is already running, a second double-click opens the same player window. Use `--no-browser` or `--service` to skip the window. Unexpected errors stay on screen until a key is pressed.
 
 The unsigned Windows binary may trigger a SmartScreen prompt. Choose **More info → Run anyway** if you trust this build.
 
 ### Portable fallback
 
-`windows-bridge\LeIeL-NAS-Bridge-portable.zip` contains `server.mjs`, `sources.mjs`, `dashboard.html`, `config.json` and `start-nas-bridge.bat`. It needs Node.js on the PATH.
+`windows-bridge\LeIeL-NAS-Bridge-portable.zip` contains `server.mjs`, `sources.mjs`, `dashboard.html`, `player-desktop.js`, the `player/` UI files, `config.json` and `start-nas-bridge.bat`. It needs Node.js on the PATH.
 
 ## First playback / Első lejátszás
 

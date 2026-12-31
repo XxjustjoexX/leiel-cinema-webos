@@ -46,7 +46,11 @@ const discoveredDlna = new Map();
 const CLI_ARGS = new Set(process.argv.slice(2));
 
 function dashboardUrl() {
-  return `http://localhost:${PORT}/`;
+  return `http://localhost:${PORT}/dashboard`;
+}
+
+function playerUrl() {
+  return `http://localhost:${PORT}/app`;
 }
 
 function isServiceMode() {
@@ -61,19 +65,38 @@ function isInteractiveConsole() {
   return !isServiceMode() && Boolean(process.stdin.isTTY && process.stdout.isTTY);
 }
 
+function findAppBrowser() {
+  const candidates = [
+    path.join(process.env["ProgramFiles(x86)"] || "", "Microsoft", "Edge", "Application", "msedge.exe"),
+    path.join(process.env.ProgramFiles || "", "Microsoft", "Edge", "Application", "msedge.exe"),
+    path.join(process.env.LOCALAPPDATA || "", "Microsoft", "Edge", "Application", "msedge.exe"),
+    path.join(process.env.ProgramFiles || "", "Google", "Chrome", "Application", "chrome.exe"),
+    path.join(process.env["ProgramFiles(x86)"] || "", "Google", "Chrome", "Application", "chrome.exe"),
+    path.join(process.env.LOCALAPPDATA || "", "Google", "Chrome", "Application", "chrome.exe")
+  ];
+  return candidates.find((file) => file && fs.existsSync(file)) || null;
+}
+
 function openDashboard() {
   if (!shouldOpenBrowser()) return;
-  const url = dashboardUrl();
+  const url = playerUrl();
   try {
     if (process.platform === "win32") {
+      const browser = findAppBrowser();
+      if (browser) {
+        spawn(browser, [`--app=${url}`], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+        return;
+      }
       spawn("cmd.exe", ["/c", "start", "", url], { detached: true, stdio: "ignore", windowsHide: true }).unref();
-    } else if (process.platform === "darwin") {
+      return;
+    }
+    if (process.platform === "darwin") {
       spawn("open", [url], { detached: true, stdio: "ignore" }).unref();
     } else {
       spawn("xdg-open", [url], { detached: true, stdio: "ignore" }).unref();
     }
   } catch (err) {
-    console.error(`A böngésző megnyitása nem sikerült: ${err.message || err}`);
+    console.error(`A lejátszóablak megnyitása nem sikerült: ${err.message || err}`);
     console.error(`Nyisd meg kézzel: ${url}`);
   }
 }
@@ -235,18 +258,147 @@ function lanUrls() {
   return lanAddresses().map((ip) => `http://${ip}:${PORT}`);
 }
 
-async function readDashboardHtml() {
-  const file = path.join(__dirname, "dashboard.html");
-  try {
-    return await fsp.readFile(file, "utf8");
-  } catch {}
+function seaApi() {
   try {
     const sea = process.getBuiltinModule?.("node:sea");
-    if (sea && typeof sea.getAsset === "function" && sea.isSea()) {
-      return sea.getAsset("dashboard.html", "utf8");
-    }
+    if (sea && typeof sea.isSea === "function" && sea.isSea()) return sea;
   } catch {}
-  return "<!DOCTYPE html><html><body><h1>LeIeL NAS Bridge</h1><p>dashboard.html missing</p></body></html>";
+  return null;
+}
+
+async function readDiskOrSea(diskFiles, assetKey, asText = false) {
+  for (const file of diskFiles) {
+    try {
+      return asText ? await fsp.readFile(file, "utf8") : await fsp.readFile(file);
+    } catch {}
+  }
+  const sea = seaApi();
+  if (sea && typeof sea.getAsset === "function") {
+    try {
+      const data = sea.getAsset(assetKey);
+      if (!data) return null;
+      return asText ? Buffer.from(data).toString("utf8") : Buffer.from(data);
+    } catch {}
+  }
+  return null;
+}
+
+function playerDiskCandidates(rel) {
+  const clean = String(rel || "").replace(/^\/+/, "").replace(/\//g, path.sep);
+  return [
+    path.join(__dirname, "player", clean),
+    path.join(__dirname, "..", "leiel-cinema-app", clean),
+    path.join(__dirname, clean)
+  ];
+}
+
+async function readDashboardHtml() {
+  const html = await readDiskOrSea([path.join(__dirname, "dashboard.html")], "dashboard.html", true);
+  return html || "<!DOCTYPE html><html><body><h1>LeIeL NAS Bridge</h1><p>dashboard.html missing</p></body></html>";
+}
+
+function playerMime(file) {
+  const ext = path.extname(file).toLowerCase();
+  return {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+    ".json": "application/json; charset=utf-8"
+  }[ext] || "application/octet-stream";
+}
+
+function sendBuffer(res, status, data, type) {
+  const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
+  res.writeHead(status, corsHeaders({
+    "Content-Type": type,
+    "Content-Length": buf.length,
+    "Cache-Control": "no-store"
+  }));
+  res.end(buf);
+}
+
+function patchPlayerAppJs(source) {
+  return String(source)
+    .replace(
+      /function savedBridgeIp\(\) \{\s*return String\(localStorage\.getItem\("leiel\.bridgeIp"\) \|\| DEFAULT_PC_IP \|\| ""\)\.trim\(\);\s*\}/,
+      `function savedBridgeIp() {
+    var host = (typeof location !== "undefined" && location.hostname) || "";
+    if (host === "localhost" || host === "127.0.0.1") return host;
+    return String(localStorage.getItem("leiel.bridgeIp") || DEFAULT_PC_IP || "").trim();
+  }`
+    )
+    .replace(
+      /function bridgeBase\(\) \{\s*var ip = savedBridgeIp\(\);\s*return ip \? "http:\/\/" \+ ip \+ ":8787" : "";\s*\}/,
+      `function bridgeBase() {
+    var host = (typeof location !== "undefined" && location.hostname) || "";
+    if (host === "localhost" || host === "127.0.0.1") return location.origin;
+    var ip = savedBridgeIp();
+    return ip ? "http://" + ip + ":8787" : "";
+  }`
+    );
+}
+
+async function buildPlayerHtml() {
+  let html = await readDiskOrSea(playerDiskCandidates("index.html"), "player/index.html", true);
+  if (!html) return null;
+  html = html
+    .replace('href="css/app.css"', 'href="/app/css/app.css"')
+    .replace('src="qr-leielcare.png"', 'src="/app/qr-leielcare.png"')
+    .replace('src="webOSTVjs-1.2.13/webOSTV.js"', 'src="/app/webOSTVjs-1.2.13/webOSTV.js"')
+    .replace('src="js/i18n.js"', 'src="/app/js/i18n.js"')
+    .replace('src="js/app.js"', 'src="/app/player-desktop.js"></script>\n  <script src="/app/js/app.js"');
+  if (!html.includes("leiel-desktop-boot")) {
+    html = html.replace("<head>", `<head>
+  <style id="leiel-desktop-scale">
+    html, body { width: 100% !important; height: 100% !important; overflow: hidden !important; background: #14110f !important; }
+  </style>
+  <script id="leiel-desktop-boot">
+    (function () {
+      var host = location.hostname;
+      if (host === "localhost" || host === "127.0.0.1") {
+        try { localStorage.setItem("leiel.bridgeIp", host); } catch (e) {}
+      }
+    })();
+  </script>`);
+  }
+  return html;
+}
+
+async function servePlayerAsset(res, rel) {
+  const clean = String(rel || "").replace(/^\/+/, "");
+  if (!clean || clean.includes("..") || clean.includes("\0")) {
+    sendJson(res, 400, { error: "Érvénytelen útvonal" });
+    return;
+  }
+  if (clean === "player-desktop.js") {
+    const js = await readDiskOrSea([path.join(__dirname, "player-desktop.js")], "player-desktop.js", true);
+    if (!js) {
+      sendJson(res, 404, { error: "player-desktop.js missing" });
+      return;
+    }
+    sendBuffer(res, 200, js, "application/javascript; charset=utf-8");
+    return;
+  }
+  if (clean === "js/app.js") {
+    const js = await readDiskOrSea(playerDiskCandidates("js/app.js"), "player/js/app.js", true);
+    if (!js) {
+      sendJson(res, 404, { error: "app.js missing" });
+      return;
+    }
+    sendBuffer(res, 200, patchPlayerAppJs(js), "application/javascript; charset=utf-8");
+    return;
+  }
+  const data = await readDiskOrSea(playerDiskCandidates(clean), `player/${clean.replace(/\\/g, "/")}`, false);
+  if (!data) {
+    sendJson(res, 404, { error: "Nincs ilyen fájl" });
+    return;
+  }
+  sendBuffer(res, 200, data, playerMime(clean));
 }
 
 function sendText(res, status, text, type = "text/plain; charset=utf-8") {
@@ -1050,9 +1202,30 @@ const server = http.createServer(async (req, res) => {
       logRequest(`${req.method} ${pathname} range=${req.headers.range || "-"} status=${res.statusCode} ms=${Date.now() - started} path=${url.searchParams.get("path") || ""} source=${url.searchParams.get("source") || ""}`);
     });
 
-    if (pathname === "/") {
+    if (pathname === "/" || pathname === "/app" || pathname === "/app/" || pathname === "/player" || pathname === "/player/") {
+      if (pathname === "/") {
+        res.writeHead(302, corsHeaders({ Location: "/app" }));
+        res.end();
+        return;
+      }
+      const html = await buildPlayerHtml();
+      if (!html) {
+        sendJson(res, 500, { error: "A LeIeL Cinema felület nem található" });
+        return;
+      }
+      sendText(res, 200, html, "text/html; charset=utf-8");
+      return;
+    }
+
+    if (pathname === "/dashboard" || pathname === "/dashboard/") {
       const html = await readDashboardHtml();
       sendText(res, 200, html, "text/html; charset=utf-8");
+      return;
+    }
+
+    if (pathname.startsWith("/app/") || pathname.startsWith("/player/")) {
+      const rel = pathname.replace(/^\/(app|player)\//, "");
+      await servePlayerAsset(res, rel);
       return;
     }
 
@@ -1239,7 +1412,7 @@ server.on("error", async (err) => {
     const ours = await probeExistingBridge();
     if (ours) {
       console.log(`A LeIeL NAS Bridge már fut a ${PORT}-es porton.`);
-      console.log(`Vezérlőpult: ${dashboardUrl()}`);
+      console.log(`Lejátszó: ${playerUrl()}`);
       openDashboard();
       process.exit(0);
     }
@@ -1253,6 +1426,7 @@ server.on("error", async (err) => {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`LeIeL Cinema NAS Bridge listening on http://0.0.0.0:${PORT}`);
+  console.log(`Lejátszó: ${playerUrl()}`);
   console.log(`Vezérlőpult: ${dashboardUrl()}`);
   console.log(`SMB root: ${ROOT || "(nincs helyi root, /api/drives)"}`);
   console.log(`Twonky: ${TWONKY || "(felderítés /api/discover)"}`);

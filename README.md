@@ -23,7 +23,7 @@ Repository: [https://github.com/XxjustjoexX/leiel-cinema-webos](https://github.c
 - First-run setup: subnet search for the NAS Bridge, or demo playback
 - Public demo: Big Buck Bunny (Blender Foundation)  
   `https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4`
-- PC NAS Bridge dashboard at `http://localhost:8787/`
+- Windows desktop player at `http://localhost:8787/app` and NAS Bridge settings at `http://localhost:8787/dashboard`
 - No home IP address is hardcoded in the app; the bridge IP is stored on the TV
 
 - Távirányítós navigáció: nyilak, OK, Back, Play/Pause, ±15 mp
@@ -33,7 +33,7 @@ Repository: [https://github.com/XxjustjoexX/leiel-cinema-webos](https://github.c
 - Auto-Scan: DLNA, Windows meghajtók, SMB és WebDAV
 - Első indítás: hídkeresés az alhálózaton, vagy demólejátszás
 - Nyilvános demó: Big Buck Bunny (Blender Foundation)
-- PC NAS Bridge vezérlőpult: `http://localhost:8787/`
+- Windows asztali lejátszó: `http://localhost:8787/app`, NAS Bridge beállítások: `http://localhost:8787/dashboard`
 - Az appban nincs beégetett otthoni IP; a híd címe a TV-n tárolódik
 
 ## Download / Letöltés
@@ -93,7 +93,7 @@ From source:
 start-nas-bridge.bat
 ```
 
-Then open `http://localhost:8787/`. The dashboard shows the LAN URL to type on the TV, for example `http://192.168.1.50:8787`.
+Double-click `LeIeL-NAS-Bridge.exe` to open the LeIeL Cinema player at `http://localhost:8787/app`. The settings page at `http://localhost:8787/dashboard` shows the LAN URL to type on the TV, for example `http://192.168.1.50:8787`.
 
 Standalone Windows builds are on the GitHub Release. The unsigned `.exe` may trigger SmartScreen; choose **More info → Run anyway** if you trust this build.
 

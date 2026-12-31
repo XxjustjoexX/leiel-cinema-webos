@@ -6,6 +6,16 @@
   "useCodeCache": false,
   "assets": {
     "dashboard.html": "dashboard.html",
-    "config.json": "config.json"
+    "config.json": "config.json",
+    "player-desktop.js": "player-desktop.js",
+    "player/index.html": "../leiel-cinema-app/index.html",
+    "player/css/app.css": "../leiel-cinema-app/css/app.css",
+    "player/js/app.js": "../leiel-cinema-app/js/app.js",
+    "player/js/i18n.js": "../leiel-cinema-app/js/i18n.js",
+    "player/webOSTVjs-1.2.13/webOSTV.js": "../leiel-cinema-app/webOSTVjs-1.2.13/webOSTV.js",
+    "player/qr-leielcare.png": "../leiel-cinema-app/qr-leielcare.png",
+    "player/icon.png": "../leiel-cinema-app/icon.png",
+    "player/largeIcon.png": "../leiel-cinema-app/largeIcon.png",
+    "player/splashBackground.png": "../leiel-cinema-app/splashBackground.png"
   }
 }
