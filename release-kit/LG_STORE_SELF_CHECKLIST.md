@@ -1,9 +1,9 @@
-# LG Store Self Checklist — LeIeL Cinema 1.5.3
+# LG Store Self Checklist — LeIeL Cinema 1.6.0
 
 | Check | Result | Notes |
 | --- | --- | --- |
 | App ID is unique | Pass | `com.levente.leielplayer` |
-| Version matches IPK | Pass | `1.5.3` |
+| Version matches IPK | Pass | `1.6.0` |
 | 400×400 store icon included | Pass | `LeIeL_Cinema_Icon_400x400.png` |
 | 1920×1080 screenshots included | Pass | library, sources, about |
 | Remote-only navigation | Pass | Arrows, OK, Back; no mouse required |
@@ -16,7 +16,7 @@
 | Audio / subtitle / aspect controls | Pass | OSD buttons: Hangsáv, Felirat, Képarány |
 | Retro frame control | Pass | Top bar **Retró keret** |
 | HU/EN language switch | Pass | **Nyelv** button |
-| Network use explained | Pass | Optional LAN bridge on port 8787; demo uses public HTTPS MP4 |
+| Network use explained | Pass | Standalone DLNA/UPnP on the TV; optional LAN bridge on port 8787; demo uses public HTTPS MP4 |
 | App does not delete other apps | Pass | Installer and app leave Kodi and other titles untouched |
 | Privacy | Pass | No analytics SDK; settings stay in TV localStorage. Policy: [PRIVACY.md](../PRIVACY.md) · https://github.com/XxjustjoexX/leiel-cinema-webos/blob/main/PRIVACY.md |
 | About / vendor | Pass | LeIeL Studio, © 2026 |

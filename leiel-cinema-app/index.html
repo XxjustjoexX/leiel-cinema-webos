@@ -57,7 +57,7 @@
         <p id="settingsIpHelp">Add meg a számítógép IP-címét vagy a teljes http:// címet. A híd a 8787-es porton fut. Ha nem tudod az IP-t, használd az automatikus keresést.</p>
         <input id="bridgeIpInput" class="focusable" type="text" inputmode="decimal" maxlength="64" placeholder="192.168.x.x vagy http://192.168.x.x:8787">
         <div class="ip-pad" data-ip-target="bridgeIpInput" id="settingsIpPad"></div>
-        <button class="auto-find-btn focusable" data-action="auto-find" id="btnAutoFindSettings">Hálózat automatikus keresése / Auto-Find PC Bridge</button>
+        <button class="auto-find-btn focusable" data-action="auto-find" id="btnAutoFindSettings">Hálózat automatikus keresése / Auto-Find</button>
         <p id="settingsScanStatus" class="settings-display"></p>
         <p class="settings-label" id="settingsLangLabel">Nyelv</p>
         <div class="frame-choices">
@@ -84,7 +84,7 @@
       <div class="modal-card track-card">
         <h2 id="scanTitle">Otthoni hálózat keresése</h2>
         <p id="scanStatus">Keresés folyamatban…</p>
-        <button class="auto-find-btn focusable" data-action="auto-find" id="btnAutoFindSources">Hálózat automatikus keresése / Auto-Find PC Bridge</button>
+        <button class="auto-find-btn focusable" data-action="auto-find" id="btnAutoFindSources">Hálózat automatikus keresése / Auto-Find</button>
         <button class="osd-btn focusable" data-action="sources" id="btnScanNow">Otthoni hálózat keresése (Auto-Scan)</button>
         <button class="osd-btn focusable demo-btn" data-action="demo" id="btnDemoVideo">Nyilvános Demo videó (4K/HD teszt)</button>
         <div id="sourceList" class="track-list"></div>
@@ -125,8 +125,8 @@
     <div id="setupModal" class="modal hidden">
       <div class="modal-card">
         <h2 id="setupTitle">Első beállítás / Demo lejátszás</h2>
-        <p id="setupBody">Nem kell IP-címet tudnod: nyomd meg az automatikus keresést. Ha szeretnéd, beírhatod a PC IP-jét vagy a teljes http:// címet is. A híd a 8787-es porton fut.</p>
-        <button class="auto-find-btn focusable" data-action="auto-find" id="btnSetupScan">Hálózat automatikus keresése / Auto-Find PC Bridge</button>
+        <p id="setupBody">A TV önállóan megtalálja a DLNA/UPnP NAS szervereket, PC nélkül. A PC IP csak opcionális.</p>
+        <button class="auto-find-btn focusable" data-action="auto-find" id="btnSetupScan">Hálózat automatikus keresése / Auto-Find</button>
         <p id="setupStatus" class="settings-display">A híd keresése az alhálózaton…</p>
         <input id="setupIpInput" class="focusable" type="text" inputmode="decimal" maxlength="64" placeholder="192.168.x.x vagy http://192.168.x.x:8787">
         <div class="ip-pad" data-ip-target="setupIpInput" id="setupIpPad"></div>
@@ -151,6 +151,7 @@
 
   <section id="playerScreen" class="player hidden">
     <video id="video" playsinline preload="auto"></video>
+    <img id="photoView" class="photo-view hidden" alt="">
     <div id="subPrep" class="sub-prep hidden">Felirat előkészítése…</div>
     <div id="videoResBadge" class="res-badge hidden"></div>
     <div id="osd" class="osd">

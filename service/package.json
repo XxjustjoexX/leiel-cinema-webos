@@ -1,0 +1,6 @@
+{
+  "name": "com.levente.leielplayer.service",
+  "version": "1.6.0",
+  "description": "Standalone on-TV DLNA/SSDP and WebDAV scanner/browser",
+  "main": "service.js"
+}

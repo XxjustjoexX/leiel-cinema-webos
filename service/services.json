@@ -1,0 +1,10 @@
+{
+  "id": "com.levente.leielplayer.service",
+  "description": "Standalone on-TV DLNA/SSDP and WebDAV scanner/browser",
+  "services": [
+    {
+      "name": "com.levente.leielplayer.service",
+      "description": "Standalone on-TV DLNA/SSDP & WebDAV scanner/browser"
+    }
+  ]
+}

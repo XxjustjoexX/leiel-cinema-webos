@@ -15,6 +15,10 @@
     source: null,
     sourceId: "",
     dlnaServer: "",
+    dlnaControlUrl: "",
+    dlnaServers: [],
+    standalone: false,
+    bridgeOnline: false,
     path: "",
     objectId: "0",
     query: "",
@@ -116,8 +120,29 @@
       method: method,
       parameters: parameters || {},
       onSuccess: function (res) { ok(res || {}); },
-      onFailure: function () { fail(); }
+      onFailure: function (err) { fail(err || {}); }
     });
+  }
+  function hasTvService() {
+    return !!(window.webOS && webOS.service && webOS.service.request && (window.PalmSystem || window.webOSSystem));
+  }
+  function tvServiceRequest(method, parameters, ok, fail) {
+    if (!hasTvService()) {
+      fail({ errorText: "no-tv-service" });
+      return;
+    }
+    webOS.service.request("luna://com.levente.leielplayer.service", {
+      method: method,
+      parameters: parameters || {},
+      onSuccess: function (res) {
+        if (res && res.returnValue === false) fail(res);
+        else ok(res || {});
+      },
+      onFailure: function (err) { fail(err || {}); }
+    });
+  }
+  function standaloneStatus() {
+    return t("standaloneMode");
   }
   function readNativeDeviceInfo() {
     var sys = parseMaybeJson(window.webOSSystem && (webOSSystem.deviceInfo || webOSSystem.deviceInfoJson));
@@ -392,10 +417,11 @@
       : "";
     cards.forEach(function (item) {
       var btn = document.createElement("button");
-      btn.className = "card focusable" + (item.type === "video" ? " video" : "");
-      var kind = item.type === "dir" ? t("folder") : t("movie");
-      var title = item.type === "dir" ? (item.title || item.name) : prettyTitle(item.title || item.name);
-      var meta = item.type === "dir"
+      var isFolder = item.type === "dir" || item.type === "folder" || item.type === "server";
+      btn.className = "card focusable" + (item.type === "video" || item.type === "audio" ? " video" : "");
+      var kind = isFolder ? t("folder") : (item.type === "image" ? t("photo") : (item.type === "audio" ? t("audioItem") : t("movie")));
+      var title = isFolder ? (item.title || item.name) : prettyTitle(item.title || item.name);
+      var meta = isFolder
         ? ((item.childCount ? item.childCount + " " + t("items") : t("openFolder")))
         : (fmtSize(item.size) + resumeLabel(item));
       btn.innerHTML = '<div class="kind"></div><div class="name"></div><div class="file"></div><div class="badges"></div><div class="meta"></div>';
@@ -654,9 +680,47 @@
     });
   }
 
+  function normalizeDlnaItems(items) {
+    return (items || []).map(function (item) {
+      var copy = {};
+      Object.keys(item).forEach(function (key) { copy[key] = item[key]; });
+      if (copy.type === "folder") copy.type = "dir";
+      if (!copy.id) copy.id = copy.objectId || "";
+      if (!copy.objectId) copy.objectId = copy.id || "";
+      if (!copy.name) copy.name = copy.title || "";
+      return copy;
+    });
+  }
+
   function loadDlna(objectId) {
-    if (!bridgeBase()) { setStatus(t("setupNeedIp")); openSetup(); return; }
     setStatus(t("browseDlna"));
+    if (hasTvService() && state.dlnaControlUrl) {
+      tvServiceRequest("browseDlna", {
+        controlURL: state.dlnaControlUrl,
+        serverId: state.dlnaServer,
+        objectId: objectId || "0"
+      }, function (data) {
+        applyDlna(data, t("dlnaHowDirect"));
+      }, function (err) {
+        if (bridgeBase()) {
+          loadDlnaViaBridge(objectId);
+          return;
+        }
+        setStatus(t("dlnaFail", { err: (err && (err.errorText || err.errorCode)) || t("network") }));
+        state.items = [];
+        renderGrid();
+      });
+      return;
+    }
+    loadDlnaViaBridge(objectId);
+  }
+
+  function loadDlnaViaBridge(objectId) {
+    if (!bridgeBase()) {
+      setStatus(t("standaloneNeedServer"));
+      discoverStandalone(true);
+      return;
+    }
     var url = bridgeBase() + "/api/dlna?objectId=" + encodeURIComponent(objectId);
     if (state.dlnaServer) url += "&server=" + encodeURIComponent(state.dlnaServer);
     xhrJson(url, function (data) {
@@ -670,11 +734,76 @@
 
   function applyDlna(data, how) {
     state.objectId = data.objectId || "0";
-    state.items = data.items || [];
+    state.items = normalizeDlnaItems(data.items || []);
     state.page = 0;
     $("crumb").textContent = "DLNA / " + (state.stack.length ? state.stack[state.stack.length - 1].title : t("root"));
-    setStatus(t("dlnaList", { how: how }));
+    setStatus(t("dlnaList", { how: how }) + " · " + standaloneStatus());
     renderGrid();
+  }
+
+  function showDlnaServers(servers) {
+    state.source = "dlna";
+    state.dlnaServers = servers || [];
+    state.stack = [];
+    state.items = (servers || []).map(function (server) {
+      return {
+        type: "server",
+        id: server.id,
+        title: server.friendlyName || server.location,
+        name: server.friendlyName || server.location,
+        controlURL: server.controlURL || server.controlUrl,
+        location: server.location
+      };
+    });
+    state.page = 0;
+    setSourceBadge();
+    $("crumb").textContent = t("scanDlna");
+    setStatus((servers && servers.length) ? (t("standaloneFound", { count: servers.length }) + " · " + standaloneStatus()) : t("standaloneNone"));
+    renderGrid();
+  }
+
+  function openDlnaServer(server) {
+    state.source = "dlna";
+    state.dlnaServer = server.id || "";
+    state.dlnaControlUrl = server.controlURL || server.controlUrl || "";
+    state.stack = [];
+    state.objectId = "0";
+    setSourceBadge();
+    loadDlna("0");
+  }
+
+  function discoverStandalone(openList) {
+    setStatus(t("standaloneScanning"));
+    if ($("scanStatus")) $("scanStatus").textContent = t("standaloneScanning");
+    if ($("setupStatus")) $("setupStatus").textContent = t("standaloneScanning");
+    tvServiceRequest("discover", {}, function (data) {
+      var servers = data.servers || [];
+      servers = (servers || []).filter(function (server) { return !!(server.controlURL || server.controlUrl); });
+      state.dlnaServers = servers;
+      state.standalone = true;
+      if (openList !== false) showDlnaServers(servers);
+      probeOptionalBridge();
+    }, function () {
+      state.standalone = false;
+      if (bridgeBase()) openSourcesViaBridge();
+      else if (openList !== false) {
+        setStatus(t("standaloneServiceMiss"));
+        if (!savedBridgeIp()) openSetup();
+      }
+    });
+  }
+
+  function probeOptionalBridge() {
+    var base = bridgeBase();
+    if (!base) {
+      state.bridgeOnline = false;
+      return;
+    }
+    xhrJson(base + "/api/health", function (data) {
+      state.bridgeOnline = !!(data && data.ok);
+    }, function () {
+      state.bridgeOnline = false;
+    });
   }
 
   function openSource(kind) {
@@ -684,17 +813,22 @@
     state.objectId = "0";
     setSourceBadge();
     if (kind === "bridge") loadBridge("");
-    else loadDlna("0");
+    else if (state.dlnaControlUrl) loadDlna("0");
+    else discoverStandalone(true);
   }
 
   function activateItem(item) {
-    if (item.type === "dir") {
+    if (item.type === "server") {
+      openDlnaServer(item);
+      return;
+    }
+    if (item.type === "dir" || item.type === "folder") {
       if (state.source === "bridge") {
         state.stack.push({ path: state.path, title: state.path || "public" });
         loadBridge(item.path);
       } else {
         state.stack.push({ objectId: state.objectId, title: item.title });
-        loadDlna(item.id);
+        loadDlna(item.id || item.objectId);
       }
       return;
     }
@@ -772,6 +906,23 @@
       showPlayerError(t("playMissingPath"));
       return;
     }
+    var photo = $("photoView");
+    if (item.type === "image") {
+      VIDEO.pause();
+      VIDEO.removeAttribute("src");
+      VIDEO.classList.add("hidden");
+      if (photo) {
+        photo.classList.remove("hidden");
+        photo.src = src;
+      }
+      showOsd();
+      return;
+    }
+    if (photo) {
+      photo.classList.add("hidden");
+      photo.removeAttribute("src");
+    }
+    VIDEO.classList.remove("hidden");
     VIDEO.src = src;
     VIDEO.load();
     var playPromise = VIDEO.play();
@@ -1255,6 +1406,11 @@
     VIDEO.pause();
     VIDEO.removeAttribute("src");
     VIDEO.load();
+    VIDEO.classList.remove("hidden");
+    if ($("photoView")) {
+      $("photoView").classList.add("hidden");
+      $("photoView").removeAttribute("src");
+    }
     $("playerScreen").classList.add("hidden");
     $("errorBox").classList.add("hidden");
     $("trackModal").classList.add("hidden");
@@ -1307,6 +1463,11 @@
       var prev = state.stack.pop();
       if (state.source === "bridge") loadBridge(prev.path || "");
       else loadDlna(prev.objectId || "0");
+      return;
+    }
+    if (state.source === "dlna" && state.dlnaControlUrl && state.dlnaServers.length) {
+      state.dlnaControlUrl = "";
+      showDlnaServers(state.dlnaServers);
       return;
     }
     $("exitModal").classList.remove("hidden");
@@ -1433,7 +1594,7 @@
     $("setupStatus").textContent = t("setupScanning");
     $("setupModal").classList.remove("hidden");
     collectFocus("setup");
-    discoverBridgeOnLan();
+    discoverStandalone(false);
   }
 
   function saveBridgeIp(ip) {
@@ -1545,7 +1706,8 @@
       function nextPrefix() {
         if (state.bridgeScanId !== scanId) return;
         if (!queue.length) {
-          setScanStatus(t("autoFindMiss"));
+          if (state.dlnaServers && state.dlnaServers.length) setScanStatus(t("standaloneFound", { count: state.dlnaServers.length }));
+          else setScanStatus(t("autoFindMiss"));
           return;
         }
         var prefix = queue.shift();
@@ -1593,6 +1755,71 @@
     $("scanStatus").textContent = t("scanRunning");
     $("sourceList").innerHTML = "";
     collectFocus("sources");
+    if (hasTvService()) {
+      tvServiceRequest("discover", {}, function (data) {
+        state.dlnaServers = (data.servers || []).filter(function (server) { return !!(server.controlURL || server.controlUrl); });
+        state.standalone = true;
+        renderStandaloneSources(state.dlnaServers);
+        probeOptionalBridge();
+        if (bridgeBase()) fillBridgeSources(state.dlnaServers);
+      }, function () {
+        if (bridgeBase()) openSourcesViaBridge();
+        else {
+          $("scanStatus").textContent = t("standaloneServiceMiss");
+          collectFocus("sources");
+        }
+      });
+      return;
+    }
+    openSourcesViaBridge();
+  }
+
+  function renderStandaloneSources(dlna) {
+    var list = $("sourceList");
+    list.innerHTML = "";
+    addSourceRow(list, t("standaloneMode"), t("standaloneHint"), function () {});
+    addSourceRow(list, t("scanDlna"), dlna.length ? String(dlna.length) : t("scanEmpty"), function () {});
+    dlna.forEach(function (server) {
+      addSourceRow(list, server.friendlyName || server.location, (server.manufacturer || "") + " " + (server.modelName || ""), function () {
+        $("sourcesModal").classList.add("hidden");
+        openDlnaServer(server);
+      });
+    });
+    $("scanStatus").textContent = dlna.length ? t("scanDone") : t("standaloneNone");
+    collectFocus("sources");
+  }
+
+  function fillBridgeSources(existingDlna) {
+    if (!bridgeBase()) return;
+    xhrJson(bridgeBase() + "/api/drives", function (data) {
+      var drives = data.drives || [];
+      var sources = data.sources || [];
+      var list = $("sourceList");
+      addSourceRow(list, t("scanDrives"), drives.length ? String(drives.length) : t("scanEmpty"), function () {});
+      drives.forEach(function (drive) {
+        addSourceRow(list, drive.name, drive.path, function () {
+          $("sourcesModal").classList.add("hidden");
+          state.sourceId = drive.id;
+          openSource("bridge");
+        });
+      });
+      addSourceRow(list, t("scanSmb"), sources.length ? String(sources.length) : t("scanEmpty"), function () {});
+      sources.forEach(function (src) {
+        addSourceRow(list, src.name, src.path || src.url || src.type, function () {
+          $("sourcesModal").classList.add("hidden");
+          if (src.kind === "url") {
+            playItem({ type: "video", title: src.name, name: src.name, path: "", url: bridgeBase() + "/api/stream?source=" + encodeURIComponent(src.id) }, false, null);
+            return;
+          }
+          state.sourceId = src.id;
+          openSource("bridge");
+        });
+      });
+      collectFocus("sources");
+    }, function () {});
+  }
+
+  function openSourcesViaBridge() {
     if (!bridgeBase()) {
       $("scanStatus").textContent = t("setupNeedIp");
       collectFocus("sources");
@@ -1685,7 +1912,11 @@
         if (act === "lang-en") setLanguage("en");
         if (act === "sources") openSources();
         if (act === "demo") playDemo();
-        if (act === "setup-scan" || act === "auto-find") discoverBridgeOnLan();
+        if (act === "setup-scan" || act === "auto-find") {
+          discoverStandalone(true);
+          if (!hasTvService()) discoverBridgeOnLan();
+          else setTimeout(function () { discoverBridgeOnLan(); }, 50);
+        }
         if (act === "setup-save") {
           if (saveBridgeIp($("setupIpInput").value)) {
             $("setupModal").classList.add("hidden");
@@ -1849,5 +2080,9 @@
   detectPanelResolution();
   applyI18n();
   collectFocus("browse");
-  if (!savedBridgeIp()) openSetup();
+  if (hasTvService()) {
+    discoverStandalone(true);
+  } else if (!savedBridgeIp()) {
+    openSetup();
+  }
 })();
