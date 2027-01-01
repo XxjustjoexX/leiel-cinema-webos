@@ -26,7 +26,7 @@ description: |
   * Hungarian and English interface
   * Fullscreen player with HUD, audio track and subtitle selector
   * Contain/cover aspect and optional retro cinema frame
-  * First-run setup with LAN bridge discovery
+  * First-run setup with automatic PC Bridge discovery
 
   ## Demo
 

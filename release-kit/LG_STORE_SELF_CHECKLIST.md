@@ -1,15 +1,15 @@
-# LG Store Self Checklist — LeIeL Cinema 1.5.1
+# LG Store Self Checklist — LeIeL Cinema 1.5.2
 
 | Check | Result | Notes |
 | --- | --- | --- |
 | App ID is unique | Pass | `com.levente.leielplayer` |
-| Version matches IPK | Pass | `1.5.1` |
+| Version matches IPK | Pass | `1.5.2` |
 | 400×400 store icon included | Pass | `LeIeL_Cinema_Icon_400x400.png` |
 | 1920×1080 screenshots included | Pass | library, sources, about |
 | Remote-only navigation | Pass | Arrows, OK, Back; no mouse required |
 | Back button defined | Pass | Closes dialogs/player; library Back asks before exit |
 | No hardcoded password | Pass | No password, token or account is stored in the package |
-| No hardcoded private home IP | Pass | Bridge IP is entered on the TV or found by first-run scan |
+| No hardcoded private home IP | Pass | Bridge IP is entered on the TV or found by automatic LAN search |
 | Demo video available | Pass | Sources → **Nyilvános Demo videó (4K/HD teszt)** |
 | Demo content is rights-clean | Pass | Big Buck Bunny, Blender Foundation, public MP4 |
 | Player OSD reachable | Pass | OK shows OSD during demo playback |

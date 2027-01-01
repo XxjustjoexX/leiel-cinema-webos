@@ -81,9 +81,9 @@
     </p>
 
     <section class="hero">
-      <div class="label">Ezt add meg a TV-n</div>
-      <div class="lan" id="lanUrl">http://…:8787</div>
-      <p class="hint" id="lanHint">A LeIeL Cinema Beállítások / Első beállítás mezőjébe a gép helyi IP-címe kell, port nélkül. A híd a 8787-es porton figyel.</p>
+      <div class="label">Ezt az IP-címet add meg a TV-n</div>
+      <div class="lan" id="lanUrl">…</div>
+      <p class="hint" id="lanHint">A LeIeL Cinema mezőjébe ezt az IP-címet írd be. A híd a 8787-es porton figyel. A TV a teljes http://IP:8787 címet is elfogadja.</p>
     </section>
 
     <section class="card">
@@ -124,9 +124,11 @@
     }
     async function load() {
       var health = await fetch("/api/health").then(function (r) { return r.json(); });
+      var ips = health.lan || [];
       var urls = health.lanUrls || [];
-      el("lanUrl").textContent = urls[0] || ("http://127.0.0.1:" + health.port);
-      if (urls.length > 1) el("lanHint").textContent = "További címek: " + urls.slice(1).join(" · ") + " · A TV-n csak az IP-címet add meg.";
+      var ip = ips[0] || String(urls[0] || "").replace(/^https?:\/\//, "").replace(/:\d+$/, "") || "127.0.0.1";
+      el("lanUrl").textContent = ip;
+      if (ips.length > 1) el("lanHint").textContent = "Ezt az IP-címet írd be a TV-n. További címek: " + ips.slice(1).join(" · ") + ". A híd a 8787-es porton figyel.";
       var drives = await fetch("/api/drives").then(function (r) { return r.json(); });
       fillList("driveList", (drives.drives || []).map(function (d) {
         return { title: (d.name || d.path || ""), sub: d.path || d.displayRoot || "" };

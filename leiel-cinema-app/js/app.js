@@ -209,12 +209,37 @@
     if (n > 1e3) return Math.round(n / 1e3) + " KB";
     return n + " B";
   }
+  function normalizeBridgeHost(value) {
+    var raw = String(value || "").trim();
+    if (!raw) return "";
+    raw = raw.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
+    raw = raw.split("/")[0];
+    raw = raw.replace(/:\d+$/, "");
+    raw = raw.replace(/^\[|\]$/g, "");
+    return raw.trim();
+  }
   function savedBridgeIp() {
-    return String(localStorage.getItem("leiel.bridgeIp") || DEFAULT_PC_IP || "").trim();
+    return normalizeBridgeHost(localStorage.getItem("leiel.bridgeIp") || DEFAULT_PC_IP || "");
   }
   function bridgeBase() {
     var ip = savedBridgeIp();
     return ip ? "http://" + ip + ":8787" : "";
+  }
+  function isEditableTarget(el) {
+    if (!el) return false;
+    var tag = String(el.tagName || "").toLowerCase();
+    if (tag === "textarea") return true;
+    if (tag === "input") {
+      var type = String(el.type || "text").toLowerCase();
+      return type === "text" || type === "search" || type === "password" || type === "url" || type === "number" || type === "";
+    }
+    return !!el.isContentEditable;
+  }
+  function setScanStatus(text) {
+    if ($("setupStatus") && !$("setupModal").classList.contains("hidden")) $("setupStatus").textContent = text;
+    if ($("settingsScanStatus") && !$("settingsModal").classList.contains("hidden")) $("settingsScanStatus").textContent = text;
+    if ($("scanStatus") && !$("sourcesModal").classList.contains("hidden")) $("scanStatus").textContent = text;
+    setStatus(text);
   }
   function setStatus(text) { $("statusLine").textContent = text; }
   function setSourceBadge() {
@@ -443,7 +468,7 @@
   function activateFocused() {
     var el = state.focusables[state.focusIndex];
     if (!el) return;
-    if (el.id === "bridgeIpInput" || el.id === "searchInput") return;
+    if (el.id === "bridgeIpInput" || el.id === "setupIpInput" || el.id === "searchInput") return;
     el.click();
   }
 
@@ -1229,6 +1254,8 @@
     paintPanelInfo();
     paintVideoResolution();
     $("settingsIpHelp").textContent = t("settingsIpHelp");
+    if ($("btnAutoFindSettings")) $("btnAutoFindSettings").textContent = t("autoFind");
+    if ($("btnAutoFindSources")) $("btnAutoFindSources").textContent = t("autoFind");
     $("settingsLangLabel").textContent = t("settingsLang");
     $("settingsFrameLabel").textContent = t("settingsFrame");
     $("btnFrameMenu").textContent = t("frameMenu");
@@ -1240,7 +1267,7 @@
     $("btnDemoVideo").textContent = t("demoVideo");
     $("setupTitle").textContent = t("setupTitle");
     $("setupBody").textContent = t("setupBody");
-    $("btnSetupScan").textContent = t("setupScan");
+    $("btnSetupScan").textContent = t("autoFind");
     $("btnSetupSave").textContent = t("setupSave");
     $("btnSetupDemo").textContent = t("demoVideo");
     if ($("sourcesModal").classList.contains("hidden")) $("scanStatus").textContent = t("scanRunning");
@@ -1310,76 +1337,154 @@
   }
 
   function saveBridgeIp(ip) {
-    var clean = String(ip || "").trim();
+    var clean = normalizeBridgeHost(ip);
     if (!clean) return false;
     localStorage.setItem("leiel.bridgeIp", clean);
+    if ($("setupIpInput")) $("setupIpInput").value = clean;
+    if ($("bridgeIpInput")) $("bridgeIpInput").value = clean;
     return true;
   }
 
-  function discoverBridgeOnLan() {
+  function prefixFromIp(ip) {
+    var parts = String(ip || "").split(".");
+    if (parts.length !== 4) return "";
+    return parts[0] + "." + parts[1] + "." + parts[2];
+  }
+
+  function discoverBridgeOnLan(onFound) {
+    var scanId = (state.bridgeScanId || 0) + 1;
+    state.bridgeScanId = scanId;
+    setScanStatus(t("autoFindRunning"));
+
     function probeHost(ip, ok, fail) {
+      var settled = false;
+      function settle(fn) {
+        if (settled || state.bridgeScanId !== scanId) return;
+        settled = true;
+        fn();
+      }
       var x = new XMLHttpRequest();
       x.open("GET", "http://" + ip + ":8787/api/health", true);
-      x.timeout = 400;
+      x.timeout = 350;
       x.onreadystatechange = function () {
         if (x.readyState !== 4) return;
         if (x.status >= 200 && x.status < 300) {
           try {
             var data = JSON.parse(x.responseText);
-            if (data && data.ok) ok(ip);
-            else fail();
-          } catch (e) { fail(); }
-        } else fail();
+            if (data && data.ok) settle(function () { ok(ip); });
+            else settle(fail);
+          } catch (e) { settle(fail); }
+        } else settle(fail);
       };
-      x.ontimeout = fail;
-      x.onerror = fail;
+      x.ontimeout = function () { settle(fail); };
+      x.onerror = function () { settle(fail); };
       x.send();
     }
-    function scanPrefix(prefix) {
-      var i = 1;
+
+    function unique(list) {
+      var out = [];
+      list.forEach(function (item) {
+        if (item && out.indexOf(item) < 0) out.push(item);
+      });
+      return out;
+    }
+
+    function hostOrder(prefix, preferredLast) {
+      var common = [1, 2, 10, 20, 50, 100, 101, 110, 150, 200, 254];
+      if (preferredLast) common.unshift(preferredLast);
+      var hosts = [];
+      unique(common).forEach(function (n) {
+        if (n >= 1 && n <= 254) hosts.push(prefix + "." + n);
+      });
+      for (var i = 1; i <= 254; i += 1) {
+        var host = prefix + "." + i;
+        if (hosts.indexOf(host) < 0) hosts.push(host);
+      }
+      return hosts;
+    }
+
+    function finishFound(ip) {
+      if (state.bridgeScanId !== scanId) return;
+      state.bridgeScanId = scanId + 1;
+      saveBridgeIp(ip);
+      setScanStatus(t("autoFindFound", { ip: ip }));
+      $("setupModal").classList.add("hidden");
+      $("settingsModal").classList.add("hidden");
+      if (typeof onFound === "function") onFound(ip);
+      else openSources();
+    }
+
+    function scanHosts(hosts, done) {
+      var index = 0;
       var active = 0;
       var found = "";
       function next() {
-        if (found) return;
-        while (active < 18 && i <= 254) {
+        if (found || state.bridgeScanId !== scanId) return;
+        while (active < 16 && index < hosts.length) {
           (function (host) {
             active += 1;
             probeHost(host, function (ip) {
-              if (found) return;
+              if (found || state.bridgeScanId !== scanId) return;
               found = ip;
-              saveBridgeIp(ip);
-              $("setupIpInput").value = ip;
-              $("setupStatus").textContent = t("setupFound", { ip: ip });
+              finishFound(ip);
             }, function () {
               active -= 1;
-              if (!found && i > 254 && active === 0) $("setupStatus").textContent = t("setupMiss");
+              if (!found && index >= hosts.length && active === 0) done();
               else next();
             });
-          })(prefix + "." + i);
-          i += 1;
+          })(hosts[index]);
+          index += 1;
         }
       }
-      next();
+      if (!hosts.length) done();
+      else next();
     }
-    function startWithIp(ip) {
-      var parts = String(ip || "").split(".");
-      if (parts.length !== 4) {
-        $("setupStatus").textContent = t("setupMiss");
+
+    function scanPrefixes(prefixes, preferredLast) {
+      var queue = prefixes.slice();
+      function nextPrefix() {
+        if (state.bridgeScanId !== scanId) return;
+        if (!queue.length) {
+          setScanStatus(t("autoFindMiss"));
+          return;
+        }
+        var prefix = queue.shift();
+        scanHosts(hostOrder(prefix, preferredLast), nextPrefix);
+      }
+      nextPrefix();
+    }
+
+    function startScan(tvIp) {
+      var saved = savedBridgeIp();
+      var prefixes = unique([
+        prefixFromIp(saved),
+        prefixFromIp(tvIp),
+        "192.168.0",
+        "192.168.1"
+      ]);
+      var preferredLast = 0;
+      var savedParts = String(saved || "").split(".");
+      if (savedParts.length === 4) preferredLast = Number(savedParts[3]) || 0;
+      if (saved) {
+        probeHost(saved, finishFound, function () {
+          scanPrefixes(prefixes, preferredLast);
+        });
         return;
       }
-      scanPrefix(parts[0] + "." + parts[1] + "." + parts[2]);
+      scanPrefixes(prefixes, preferredLast);
     }
+
     if (window.webOS && webOS.service && webOS.service.request) {
       webOS.service.request("luna://com.palm.connectionmanager", {
         method: "getStatus",
         onSuccess: function (res) {
           var ip = (res.wired && res.wired.ipAddress) || (res.wifi && res.wifi.ipAddress) || "";
-          startWithIp(ip);
+          startScan(ip);
         },
-        onFailure: function () { $("setupStatus").textContent = t("setupMiss"); }
+        onFailure: function () { startScan(""); }
       });
     } else {
-      $("setupStatus").textContent = t("setupMiss");
+      startScan("");
     }
   }
 
@@ -1478,7 +1583,7 @@
         if (act === "lang-en") setLanguage("en");
         if (act === "sources") openSources();
         if (act === "demo") playDemo();
-        if (act === "setup-scan") discoverBridgeOnLan();
+        if (act === "setup-scan" || act === "auto-find") discoverBridgeOnLan();
         if (act === "setup-save") {
           if (saveBridgeIp($("setupIpInput").value)) {
             $("setupModal").classList.add("hidden");
@@ -1577,6 +1682,12 @@
   document.addEventListener("keydown", function (ev) {
     var code = ev.keyCode || ev.which;
     var playerOpen = !$("playerScreen").classList.contains("hidden");
+    var editing = isEditableTarget(document.activeElement) || isEditableTarget(ev.target);
+    if (editing) {
+      if (code === 8 || code === 46 || code === 37 || code === 39 || code === 32 || code === 13) return;
+      if (code === 461 || code === 27) { goBack(); return; }
+      return;
+    }
     if ([37, 38, 39, 40, 13, 461, 8, 27, 415, 19, 403, 32, 413, 412, 417].indexOf(code) >= 0) ev.preventDefault();
     if (code === 461 || code === 8 || code === 27) { goBack(); return; }
     if (code === 415) { if (playerOpen) { VIDEO.play(); showOsd(); } return; }

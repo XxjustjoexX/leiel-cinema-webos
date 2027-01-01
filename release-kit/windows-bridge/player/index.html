@@ -53,8 +53,10 @@
       <div class="modal-card">
         <h2 id="settingsTitle">Beállítások</h2>
         <p id="settingsDisplay" class="settings-display">Kijelző: …</p>
-        <p id="settingsIpHelp">Add meg a számítógép helyi IP-címét. A híd a 8787-es porton fut. Ha másik gépről indítod a hidat, ide írd az új címet.</p>
-        <input id="bridgeIpInput" class="focusable" type="text" maxlength="64">
+        <p id="settingsIpHelp">Add meg a számítógép IP-címét vagy a teljes http:// címet. A híd a 8787-es porton fut. Ha nem tudod az IP-t, használd az automatikus keresést.</p>
+        <input id="bridgeIpInput" class="focusable" type="text" maxlength="64" placeholder="192.168.x.x vagy http://192.168.x.x:8787">
+        <button class="auto-find-btn focusable" data-action="auto-find" id="btnAutoFindSettings">Hálózat automatikus keresése / Auto-Find PC Bridge</button>
+        <p id="settingsScanStatus" class="settings-display"></p>
         <p class="settings-label" id="settingsLangLabel">Nyelv</p>
         <div class="frame-choices">
           <button class="osd-btn focusable" data-action="lang-hu" id="btnLangHu">Magyar</button>
@@ -80,6 +82,7 @@
       <div class="modal-card track-card">
         <h2 id="scanTitle">Otthoni hálózat keresése</h2>
         <p id="scanStatus">Keresés folyamatban…</p>
+        <button class="auto-find-btn focusable" data-action="auto-find" id="btnAutoFindSources">Hálózat automatikus keresése / Auto-Find PC Bridge</button>
         <button class="osd-btn focusable" data-action="sources" id="btnScanNow">Otthoni hálózat keresése (Auto-Scan)</button>
         <button class="osd-btn focusable demo-btn" data-action="demo" id="btnDemoVideo">Nyilvános Demo videó (4K/HD teszt)</button>
         <div id="sourceList" class="track-list"></div>
@@ -105,11 +108,11 @@
     <div id="setupModal" class="modal hidden">
       <div class="modal-card">
         <h2 id="setupTitle">Első beállítás / Demo lejátszás</h2>
-        <p id="setupBody">Add meg a PC NAS-Híd IP-címét, vagy indítsd el a nyilvános demo videót NAS nélkül. A híd a 8787-es porton fut.</p>
+        <p id="setupBody">Nem kell IP-címet tudnod: nyomd meg az automatikus keresést. Ha szeretnéd, beírhatod a PC IP-jét vagy a teljes http:// címet is. A híd a 8787-es porton fut.</p>
+        <button class="auto-find-btn focusable" data-action="auto-find" id="btnSetupScan">Hálózat automatikus keresése / Auto-Find PC Bridge</button>
         <p id="setupStatus" class="settings-display">A híd keresése az alhálózaton…</p>
-        <input id="setupIpInput" class="focusable" type="text" maxlength="64" placeholder="192.168.x.x">
+        <input id="setupIpInput" class="focusable" type="text" maxlength="64" placeholder="192.168.x.x vagy http://192.168.x.x:8787">
         <div class="modal-actions">
-          <button class="osd-btn focusable" data-action="setup-scan" id="btnSetupScan">Híd keresése</button>
           <button class="osd-btn focusable" data-action="setup-save" id="btnSetupSave">Mentés</button>
           <button class="osd-btn focusable demo-btn" data-action="demo" id="btnSetupDemo">Nyilvános Demo videó (4K/HD teszt)</button>
         </div>

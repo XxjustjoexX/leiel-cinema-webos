@@ -13,6 +13,19 @@ button, input { font: inherit; color: inherit; }
   background: rgba(42, 38, 24, 0.95);
   margin: 8px 0 12px;
 }
+.auto-find-btn {
+  display: block;
+  width: 100%;
+  margin: 10px 0 14px;
+  padding: 16px 18px;
+  border: 2px solid #f0d48a;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #e0b85a, #b8882e);
+  color: #1a1408;
+  font-size: 26px;
+  font-weight: 700;
+  text-align: center;
+}
 .hidden { display: none !important; }
 
 #app {

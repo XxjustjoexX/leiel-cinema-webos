@@ -325,11 +325,11 @@ function sendBuffer(res, status, data, type) {
 function patchPlayerAppJs(source) {
   return String(source)
     .replace(
-      /function savedBridgeIp\(\) \{\s*return String\(localStorage\.getItem\("leiel\.bridgeIp"\) \|\| DEFAULT_PC_IP \|\| ""\)\.trim\(\);\s*\}/,
+      /function savedBridgeIp\(\) \{\s*return normalizeBridgeHost\(localStorage\.getItem\("leiel\.bridgeIp"\) \|\| DEFAULT_PC_IP \|\| ""\);\s*\}/,
       `function savedBridgeIp() {
     var host = (typeof location !== "undefined" && location.hostname) || "";
     if (host === "localhost" || host === "127.0.0.1") return host;
-    return String(localStorage.getItem("leiel.bridgeIp") || DEFAULT_PC_IP || "").trim();
+    return normalizeBridgeHost(localStorage.getItem("leiel.bridgeIp") || DEFAULT_PC_IP || "");
   }`
     )
     .replace(
