@@ -1,4 +1,4 @@
-# LeIeL Cinema 1.5.2
+# LeIeL Cinema 1.5.3
 
 LeIeL Cinema is a 4K-capable media player for LG webOS TVs. It plays files from a home NAS, DLNA/UPnP servers, Windows drives through the optional PC NAS Bridge, and a public demo video that needs no NAS.
 
@@ -17,6 +17,7 @@ Repository: [https://github.com/XxjustjoexX/leiel-cinema-webos](https://github.c
 
 - TV remote navigation: arrows, OK, Back, Play/Pause, ±15 s
 - Hungarian and English UI
+- Built-in Hungarian / English User Manual
 - Retro cinema frame, contain/cover aspect, buffer bar
 - Audio track and subtitle selector
 - Auto-Scan for DLNA servers, Windows drives, SMB and WebDAV sources
@@ -28,6 +29,7 @@ Repository: [https://github.com/XxjustjoexX/leiel-cinema-webos](https://github.c
 
 - Távirányítós navigáció: nyilak, OK, Back, Play/Pause, ±15 mp
 - Magyar és angol felület
+- Beépített magyar / angol Útmutató
 - Retró mozikeret, contain/cover képarány, puffercsík
 - Hangsáv- és feliratválasztó
 - Auto-Scan: DLNA, Windows meghajtók, SMB és WebDAV
@@ -40,7 +42,7 @@ Repository: [https://github.com/XxjustjoexX/leiel-cinema-webos](https://github.c
 
 The TV package and Windows bridge binaries are attached to the GitHub Release:
 
-- [`com.levente.leielplayer_1.5.2_all.ipk`](https://github.com/XxjustjoexX/leiel-cinema-webos/releases/download/v1.5.2/com.levente.leielplayer_1.5.2_all.ipk)
+- [`com.levente.leielplayer_1.5.3_all.ipk`](https://github.com/XxjustjoexX/leiel-cinema-webos/releases/download/v1.5.3/com.levente.leielplayer_1.5.3_all.ipk)
 - [`com.levente.leielplayer.manifest.json`](https://github.com/XxjustjoexX/leiel-cinema-webos/releases/latest/download/com.levente.leielplayer.manifest.json)
 - Windows NAS Bridge `.exe` and portable `.zip`
 
@@ -57,11 +59,11 @@ Ha a listázás elkészült, a TV LG Content Store-jából telepítsd a **LeIeL 
 ### 2. Homebrew Channel
 
 1. Install Homebrew Channel on a developer-mode or rooted webOS TV.
-2. Add this app from the Homebrew repository after the `webosbrew/apps-repo` pull request is merged, or sideload the `v1.5.2` IPK.
+2. Add this app from the Homebrew repository after the `webosbrew/apps-repo` pull request is merged, or sideload the `v1.5.3` IPK.
 3. Launch LeIeL Cinema. On first start, use automatic network search, enter the PC bridge IP, or play the public demo.
 
 1. Telepítsd a Homebrew Channel-t developer mode-os vagy rootolt webOS TV-re.
-2. A `webosbrew/apps-repo` PR merge után a tárolóból, vagy sideloadold a `v1.5.2` IPK-t.
+2. A `webosbrew/apps-repo` PR merge után a tárolóból, vagy sideloadold a `v1.5.3` IPK-t.
 3. Indítsd el. Első alkalommal használd az automatikus hálózatkeresést, add meg a PC híd IP-címét, vagy indítsd a nyilvános demót.
 
 Manifest: [`release-kit/com.levente.leielplayer.manifest.json`](release-kit/com.levente.leielplayer.manifest.json)  
@@ -71,12 +73,12 @@ Repository YAML: [`release-kit/webosbrew-com.levente.leielplayer.yml`](release-k
 
 1. On the TV, open **Developer Mode**, turn it on, and note the IP address plus the 6-digit passphrase.
 2. On the PC, open webOS Dev Manager and connect to the TV.
-3. Drag `com.levente.leielplayer_1.5.2_all.ipk` onto the Dev Manager window.
+3. Drag `com.levente.leielplayer_1.5.3_all.ipk` onto the Dev Manager window.
 4. Launch LeIeL Cinema from the TV.
 
 1. A TV-n nyisd meg a **Developer Mode** alkalmazást, kapcsold be, és jegyezd fel az IP-címet meg a 6 jegyű kódot.
 2. A PC-n nyisd meg a webOS Dev Managert, és csatlakozz a TV-hez.
-3. Húzd rá a `com.levente.leielplayer_1.5.2_all.ipk` fájlt a Dev Manager ablakára.
+3. Húzd rá a `com.levente.leielplayer_1.5.3_all.ipk` fájlt a Dev Manager ablakára.
 4. Indítsd el a LeIeL Cinema-t a TV-n.
 
 Windows helper: [`release-kit/Install-LeIeL-Cinema-to-TV.bat`](release-kit/Install-LeIeL-Cinema-to-TV.bat) asks for the TV IP and 6-digit code, then installs the IPK with the webOS CLI.

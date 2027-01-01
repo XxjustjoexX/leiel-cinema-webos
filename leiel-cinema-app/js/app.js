@@ -225,6 +225,87 @@
     var ip = savedBridgeIp();
     return ip ? "http://" + ip + ":8787" : "";
   }
+  function currentIpInput() {
+    if ($("setupModal") && !$("setupModal").classList.contains("hidden")) return $("setupIpInput");
+    if ($("settingsModal") && !$("settingsModal").classList.contains("hidden")) return $("bridgeIpInput");
+    return null;
+  }
+  function openVirtualKeyboard(input) {
+    if (!input) return;
+    try { input.focus(); } catch (e) {}
+    try { input.click(); } catch (e2) {}
+    try {
+      if (window.webOS && webOS.keyboard && typeof webOS.keyboard.show === "function") webOS.keyboard.show();
+    } catch (e3) {}
+  }
+  function insertIpChar(ch) {
+    var input = currentIpInput();
+    if (!input) return;
+    var max = Number(input.getAttribute("maxlength") || 64);
+    if ((input.value || "").length >= max) return;
+    input.value = String(input.value || "") + ch;
+  }
+  function backspaceIpInput(input) {
+    if (!input) return false;
+    var value = String(input.value || "");
+    if (!value) return false;
+    input.value = value.slice(0, -1);
+    return true;
+  }
+  function clearIpInput() {
+    var input = currentIpInput();
+    if (input) input.value = "";
+  }
+  function digitFromEvent(ev, code) {
+    if (code >= 48 && code <= 57) return String(code - 48);
+    if (code >= 96 && code <= 105) return String(code - 96);
+    if (ev && ev.key && /^[0-9]$/.test(ev.key)) return ev.key;
+    return "";
+  }
+  function isDotKey(ev, code) {
+    return code === 190 || code === 110 || (ev && (ev.key === "." || ev.key === "Decimal"));
+  }
+  function buildIpPads() {
+    var keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ".", "back", "clear"];
+    Array.prototype.forEach.call(document.querySelectorAll(".ip-pad"), function (pad) {
+      pad.innerHTML = "";
+      keys.forEach(function (key) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "osd-btn focusable";
+        btn.setAttribute("data-ip-key", key);
+        btn.textContent = key === "back" ? t("ipPadBack") : (key === "clear" ? t("ipPadClear") : key);
+        btn.addEventListener("click", function () {
+          var target = $(pad.getAttribute("data-ip-target"));
+          if (key === "back") backspaceIpInput(target);
+          else if (key === "clear") { if (target) target.value = ""; }
+          else if (target) {
+            var max = Number(target.getAttribute("maxlength") || 64);
+            if ((target.value || "").length < max) target.value = String(target.value || "") + key;
+          }
+        });
+        pad.appendChild(btn);
+      });
+    });
+  }
+  function fillManual() {
+    if (!$("manualBody")) return;
+    $("manualTitle").textContent = t("manualTitle");
+    $("manualHint").textContent = t("manualHint");
+    $("btnManualClose").textContent = t("close");
+    $("manualBody").innerHTML =
+      "<h3>" + t("manualQuickTitle") + "</h3><p>" + t("manualQuickBody") + "</p>" +
+      "<h3>" + t("manualOwnTitle") + "</h3><p>" + t("manualOwnIntro") + "</p><ol>" +
+      "<li>" + t("manualStep1") + "</li><li>" + t("manualStep2") + "</li><li>" + t("manualStep3") + "</li></ol>" +
+      "<h3>" + t("manualRemoteTitle") + "</h3><p>" + t("manualRemoteBody") + "</p>" +
+      "<h3>" + t("manualHelpTitle") + "</h3><p>" + t("manualHelpBody") + "</p>";
+  }
+  function openManual() {
+    fillManual();
+    $("manualModal").classList.remove("hidden");
+    $("manualBody").scrollTop = 0;
+    collectFocus("manual");
+  }
   function isEditableTarget(el) {
     if (!el) return false;
     var tag = String(el.tagName || "").toLowerCase();
@@ -355,7 +436,7 @@
 
   function hideBrowseChrome() {
     $("app").classList.add("hidden");
-    ["settingsModal", "sourcesModal", "aboutModal", "exitModal", "trackModal", "setupModal"].forEach(function (id) {
+    ["settingsModal", "sourcesModal", "aboutModal", "manualModal", "exitModal", "trackModal", "setupModal"].forEach(function (id) {
       if ($(id)) $(id).classList.add("hidden");
     });
     document.body.classList.add("playing");
@@ -388,6 +469,8 @@
       nodes = Array.prototype.slice.call($("setupModal").querySelectorAll(".focusable"));
     } else if (mode === "about") {
       nodes = Array.prototype.slice.call($("aboutModal").querySelectorAll(".focusable"));
+    } else if (mode === "manual") {
+      nodes = Array.prototype.slice.call($("manualModal").querySelectorAll(".focusable"));
     } else if (mode === "tracks") {
       nodes = Array.prototype.slice.call($("trackList").querySelectorAll(".focusable"));
     } else if (mode === "exit") {
@@ -406,6 +489,7 @@
     if (el) {
       el.classList.add("focused");
       if (el.focus) try { el.focus(); } catch (e) {}
+      if (el.scrollIntoView) try { el.scrollIntoView({ block: "nearest" }); } catch (e2) {}
     }
   }
 
@@ -468,7 +552,14 @@
   function activateFocused() {
     var el = state.focusables[state.focusIndex];
     if (!el) return;
-    if (el.id === "bridgeIpInput" || el.id === "setupIpInput" || el.id === "searchInput") return;
+    if (el.id === "bridgeIpInput" || el.id === "setupIpInput") {
+      openVirtualKeyboard(el);
+      return;
+    }
+    if (el.id === "searchInput") {
+      openVirtualKeyboard(el);
+      return;
+    }
     el.click();
   }
 
@@ -1188,6 +1279,11 @@
       collectFocus("browse");
       return;
     }
+    if ($("manualModal") && !$("manualModal").classList.contains("hidden")) {
+      $("manualModal").classList.add("hidden");
+      collectFocus("browse");
+      return;
+    }
     if (!$("settingsModal").classList.contains("hidden")) {
       $("settingsModal").classList.add("hidden");
       collectFocus("browse");
@@ -1248,6 +1344,7 @@
     $("btnDlna").innerHTML = t("navDlna") + "<br><span>" + t("navDlnaSub") + "</span>";
     $("btnBridge").innerHTML = t("navBridge") + "<br><span>" + t("navBridgeSub") + "</span>";
     $("btnSettings").innerHTML = t("navSettings") + "<br><span>" + t("navSettingsSub") + "</span>";
+    $("btnManual").innerHTML = t("navManual") + "<br><span>" + t("navManualSub") + "</span>";
     $("btnAbout").innerHTML = t("navAbout") + "<br><span>" + t("navAboutSub") + "</span>";
     $("searchInput").placeholder = t("searchPlaceholder");
     $("settingsTitle").textContent = t("settingsTitle");
@@ -1280,7 +1377,10 @@
     $("subPrep").textContent = t("subPrep");
     Array.prototype.forEach.call(document.querySelectorAll("[data-action='save-settings']"), function (el) { el.textContent = t("save"); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-action='close-settings']"), function (el) { el.textContent = t("cancel"); });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-action='close-about'], [data-action='close-sources']"), function (el) { el.textContent = t("close"); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-action='close-about'], [data-action='close-sources'], [data-action='close-manual']"), function (el) { el.textContent = t("close"); });
+    if ($("manualModal") && !$("manualModal").classList.contains("hidden")) fillManual();
+    Array.prototype.forEach.call(document.querySelectorAll(".ip-pad [data-ip-key='back']"), function (el) { el.textContent = t("ipPadBack"); });
+    Array.prototype.forEach.call(document.querySelectorAll(".ip-pad [data-ip-key='clear']"), function (el) { el.textContent = t("ipPadClear"); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-action='confirm-exit']"), function (el) { el.textContent = t("exitYes"); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-action='cancel-exit']"), function (el) { el.textContent = t("exitNo"); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-player='compat']"), function (el) {
@@ -1569,6 +1669,8 @@
       $("aboutModal").classList.remove("hidden");
       collectFocus("about");
     };
+    $("btnManual").onclick = function () { openManual(); };
+    buildIpPads();
     Array.prototype.forEach.call(document.querySelectorAll("[data-action]"), function (el) {
       el.addEventListener("click", function () {
         var act = el.getAttribute("data-action");
@@ -1607,6 +1709,11 @@
           $("aboutModal").classList.add("hidden");
           collectFocus("browse");
         }
+        if (act === "close-manual") {
+          $("manualModal").classList.add("hidden");
+          collectFocus("browse");
+        }
+        if (act === "manual") openManual();
         if (act === "confirm-exit") {
           if (window.webOS && webOS.platformBack) webOS.platformBack();
           else window.close();
@@ -1683,9 +1790,27 @@
     var code = ev.keyCode || ev.which;
     var playerOpen = !$("playerScreen").classList.contains("hidden");
     var editing = isEditableTarget(document.activeElement) || isEditableTarget(ev.target);
+    var ipField = currentIpInput();
+    var digit = digitFromEvent(ev, code);
+    if (ipField && (digit || isDotKey(ev, code))) {
+      ev.preventDefault();
+      insertIpChar(digit || ".");
+      return;
+    }
     if (editing) {
-      if (code === 8 || code === 46 || code === 37 || code === 39 || code === 32 || code === 13) return;
-      if (code === 461 || code === 27) { goBack(); return; }
+      if (code === 8 || code === 46 || code === 37 || code === 39 || code === 32) return;
+      if (code === 13) { return; }
+      if (code === 461 || code === 27) {
+        var active = document.activeElement;
+        if (isEditableTarget(active) && backspaceIpInput(active)) return;
+        goBack();
+        return;
+      }
+      return;
+    }
+    if (ipField && (code === 8 || code === 46)) {
+      ev.preventDefault();
+      backspaceIpInput(ipField);
       return;
     }
     if ([37, 38, 39, 40, 13, 461, 8, 27, 415, 19, 403, 32, 413, 412, 417].indexOf(code) >= 0) ev.preventDefault();
@@ -1701,6 +1826,9 @@
       else if (code === 39) seekBy(15);
       else showOsd();
       return;
+    }
+    if ($("manualModal") && !$("manualModal").classList.contains("hidden") && (code === 38 || code === 40)) {
+      $("manualBody").scrollTop += (code === 40 ? 90 : -90);
     }
     if (code === 37) moveFocus(-1, 0);
     if (code === 39) moveFocus(1, 0);

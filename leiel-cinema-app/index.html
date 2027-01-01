@@ -30,6 +30,7 @@
       <button class="nav-btn focusable" data-action="source-dlna" id="btnDlna">DLNA<br><span>Hálózati médiaszerver</span></button>
       <button class="nav-btn focusable" data-action="source-bridge" id="btnBridge">PC NAS-Híd<br><span>Meghajtók és SMB</span></button>
       <button class="nav-btn focusable" data-action="settings" id="btnSettings">Beállítások<br><span>Nyelv, híd IP, keret</span></button>
+      <button class="nav-btn focusable" data-action="manual" id="btnManual">Útmutató<br><span>Első lépések</span></button>
       <button class="nav-btn focusable" data-action="about" id="btnAbout">Névjegy<br><span>LeIeL Studio</span></button>
     </aside>
 
@@ -54,7 +55,8 @@
         <h2 id="settingsTitle">Beállítások</h2>
         <p id="settingsDisplay" class="settings-display">Kijelző: …</p>
         <p id="settingsIpHelp">Add meg a számítógép IP-címét vagy a teljes http:// címet. A híd a 8787-es porton fut. Ha nem tudod az IP-t, használd az automatikus keresést.</p>
-        <input id="bridgeIpInput" class="focusable" type="text" maxlength="64" placeholder="192.168.x.x vagy http://192.168.x.x:8787">
+        <input id="bridgeIpInput" class="focusable" type="text" inputmode="decimal" maxlength="64" placeholder="192.168.x.x vagy http://192.168.x.x:8787">
+        <div class="ip-pad" data-ip-target="bridgeIpInput" id="settingsIpPad"></div>
         <button class="auto-find-btn focusable" data-action="auto-find" id="btnAutoFindSettings">Hálózat automatikus keresése / Auto-Find PC Bridge</button>
         <p id="settingsScanStatus" class="settings-display"></p>
         <p class="settings-label" id="settingsLangLabel">Nyelv</p>
@@ -92,6 +94,21 @@
       </div>
     </div>
 
+    <div id="manualModal" class="modal hidden">
+      <div class="modal-card manual-card">
+        <h2 id="manualTitle">Útmutató</h2>
+        <p id="manualHint" class="manual-hint">A fel/le nyilakkal görgethetsz. BACK: vissza.</p>
+        <div class="frame-choices manual-lang">
+          <button class="osd-btn focusable" data-action="lang-hu" id="btnManualLangHu">Magyar</button>
+          <button class="osd-btn focusable" data-action="lang-en" id="btnManualLangEn">English</button>
+        </div>
+        <div id="manualBody" class="manual-body" tabindex="-1"></div>
+        <div class="modal-actions">
+          <button class="osd-btn focusable" data-action="close-manual" id="btnManualClose">Bezárás</button>
+        </div>
+      </div>
+    </div>
+
     <div id="aboutModal" class="modal hidden">
       <div class="modal-card about-card">
         <h2>Névjegy</h2>
@@ -111,7 +128,8 @@
         <p id="setupBody">Nem kell IP-címet tudnod: nyomd meg az automatikus keresést. Ha szeretnéd, beírhatod a PC IP-jét vagy a teljes http:// címet is. A híd a 8787-es porton fut.</p>
         <button class="auto-find-btn focusable" data-action="auto-find" id="btnSetupScan">Hálózat automatikus keresése / Auto-Find PC Bridge</button>
         <p id="setupStatus" class="settings-display">A híd keresése az alhálózaton…</p>
-        <input id="setupIpInput" class="focusable" type="text" maxlength="64" placeholder="192.168.x.x vagy http://192.168.x.x:8787">
+        <input id="setupIpInput" class="focusable" type="text" inputmode="decimal" maxlength="64" placeholder="192.168.x.x vagy http://192.168.x.x:8787">
+        <div class="ip-pad" data-ip-target="setupIpInput" id="setupIpPad"></div>
         <div class="modal-actions">
           <button class="osd-btn focusable" data-action="setup-save" id="btnSetupSave">Mentés</button>
           <button class="osd-btn focusable demo-btn" data-action="demo" id="btnSetupDemo">Nyilvános Demo videó (4K/HD teszt)</button>

@@ -4,7 +4,7 @@ cd /d "%~dp0"
 title LeIeL Cinema TV telepites
 
 echo ============================================
-echo  LeIeL Cinema 1.5.2 telepites LG webOS TV-re
+echo  LeIeL Cinema 1.5.3 telepites LG webOS TV-re
 echo ============================================
 echo.
 echo 1. A TV-n kapcsold be a Developer Mode alkalmazast.
@@ -13,7 +13,7 @@ echo 3. Jegyezd fel a TV IP-cimet es a 6 jegyu kodot.
 echo 4. A TV es ez a gep legyen ugyanazon a Wi-Fi / LAN halozaton.
 echo.
 
-set "IPK=%~dp0com.levente.leielplayer_1.5.2_all.ipk"
+set "IPK=%~dp0com.levente.leielplayer_1.5.3_all.ipk"
 if not exist "%IPK%" (
   echo HIBA: Nem talalom az IPK fajlt:
   echo   %IPK%
@@ -107,6 +107,6 @@ echo Inditas...
 call "%ARES_LAUNCH%" --device leieltv com.levente.leielplayer
 
 echo.
-echo Kesz. A LeIeL Cinema 1.5.2 fent van a TV-n.
+echo Kesz. A LeIeL Cinema 1.5.3 fent van a TV-n.
 echo A Kodi alkalmazast ez a szkript nem torli.
 pause

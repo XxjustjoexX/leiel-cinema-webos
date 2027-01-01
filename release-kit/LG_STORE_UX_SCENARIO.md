@@ -1,8 +1,8 @@
-# LG Store UX Scenario — LeIeL Cinema 1.5.2
+# LG Store UX Scenario — LeIeL Cinema 1.5.3
 
 App ID: `com.levente.leielplayer`  
 Title: LeIeL Cinema  
-Version: 1.5.2  
+Version: 1.5.3  
 Vendor: LeIeL Studio  
 Resolution: 1920×1080
 
