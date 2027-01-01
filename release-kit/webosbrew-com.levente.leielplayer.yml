@@ -1,5 +1,4 @@
-# Template for a pull request to https://github.com/webosbrew/apps-repo
-# Place this file at packages/com.levente.leielplayer.yml
+# LeIeL Cinema 1.5.3
 title: LeIeL Cinema
 iconUri: https://raw.githubusercontent.com/XxjustjoexX/leiel-cinema-webos/main/release-kit/LeIeL_Cinema_Icon_400x400.png
 manifestUrl: https://github.com/XxjustjoexX/leiel-cinema-webos/releases/latest/download/com.levente.leielplayer.manifest.json
@@ -37,8 +36,9 @@ description: |
 
   ## Optional NAS Bridge
 
-  Start the PC NAS Bridge, enter only the PC IP on the TV, then use Auto-Scan.
-  No username or password is built into the app.
+  Start the PC NAS Bridge, then use Auto-Find on the TV. You can also enter
+  the PC IP or the full http://IP:8787 address. No username or password is
+  built into the app.
 
   ## Source
 
